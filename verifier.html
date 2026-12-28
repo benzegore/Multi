@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vérification du serveur de jeux</title>
+<style>
+:root{color-scheme:light dark;--fond:#e8f1ee;--texte:#10342f;--carte:#fff;--accent:#0b7a68;--sur:#fff}
+@media(prefers-color-scheme:dark){:root{--fond:#0e2724;--texte:#e4f3ef;--carte:#17403a;--accent:#5fd3bd;--sur:#06231f}}
+body{margin:0 auto;max-width:34rem;padding:1.5rem 1rem;background:var(--fond);color:var(--texte);font:1.05rem/1.5 system-ui,sans-serif}
+label{display:block;margin:.75rem 0;font-weight:600}
+input,button{box-sizing:border-box;width:100%;font:inherit;padding:.7rem;border-radius:.5rem;border:2px solid var(--accent);background:var(--carte);color:var(--texte)}
+button{background:var(--accent);color:var(--sur);font-weight:700;cursor:pointer}
+li{margin:.4rem 0}
+</style>
+</head>
+<body>
+<h1>Vérification du serveur</h1>
+<label>Adresse du projet <input id="url" placeholder="https://xxxx.supabase.co"></label>
+<label>Clé publique (anon ou publishable) <input id="cle" type="password" autocomplete="off"></label>
+<button id="tester">Lancer le test</button>
+<ul id="journal" aria-live="polite"></ul>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+function noter(ok, texte) {
+  const li = document.createElement("li");
+  li.textContent = (ok ? "✅ " : "❌ ") + texte;
+  $("journal").append(li);
+}
+function estSecrete(cle) {
+  if (cle.startsWith("sb_secret_")) return true;
+  try {
+    return JSON.parse(atob(cle.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).role === "service_role";
+  } catch { return false; }
+}
+const delai = (promesse, message) => Promise.race([
+  promesse,
+  new Promise((_, non) => setTimeout(() => non(new Error(message)), 10000))
+]);
+const abonner = canal => delai(new Promise((oui, non) => canal.subscribe((statut, erreur) => {
+  if (statut === "SUBSCRIBED") oui();
+  if (statut === "CHANNEL_ERROR" || statut === "TIMED_OUT") non(new Error(erreur?.message || statut));
+})), "pas de réponse en 10 secondes");
+
+// Diagnostic : adresse et clé, puis réponse brute de Realtime
+async function diagnostiquer(url, cle) {
+  try {
+    const r = await delai(fetch(url + "/auth/v1/settings", { headers: { apikey: cle } }), "pas de réponse");
+    noter(r.ok, r.ok ? "Adresse et clé acceptées" : `Clé ou adresse refusée (HTTP ${r.status}) : ${(await r.text()).slice(0, 150)}`);
+    if (!r.ok) return false;
+  } catch (e) {
+    noter(false, "Adresse injoignable (" + e.message + ") : vérifie l'adresse, et que le projet n'est pas en pause.");
+    return false;
+  }
+  return new Promise(fini => {
+    const ws = new WebSocket(url.replace(/^http/, "ws") + "/realtime/v1/websocket?vsn=1.0.0&apikey=" + encodeURIComponent(cle));
+    let termine = false;
+    const finir = (ok, texte) => {
+      if (termine) return;
+      termine = true;
+      noter(ok, texte);
+      ws.close();
+      fini(ok);
+    };
+    setTimeout(() => finir(false, "Realtime ne répond pas : un pare-feu ou un proxy bloque peut-être les WebSockets."), 10000);
+    ws.onopen = () => ws.send(JSON.stringify({ topic: "realtime:diagnostic", event: "phx_join", payload: { config: {} }, ref: "1" }));
+    ws.onmessage = m => {
+      const d = JSON.parse(m.data);
+      if (d.event !== "phx_reply") return;
+      const ok = d.payload.status === "ok";
+      finir(ok, ok ? "Realtime accepte le salon" : "Realtime refuse : " + JSON.stringify(d.payload.response));
+    };
+    ws.onclose = e => finir(false, `Connexion WebSocket fermée (code ${e.code} ${e.reason})`);
+  });
+}
+
+$("tester").onclick = async () => {
+  $("journal").replaceChildren();
+  const url = $("url").value.trim().replace(/\/+$/, "");
+  const cle = $("cle").value.trim();
+  if (!window.supabase) return noter(false, "Bibliothèque Supabase non chargée : vérifie la connexion internet.");
+  noter(true, "Bibliothèque Supabase chargée");
+  if (!/^https:\/\/.+/.test(url) || !cle) return noter(false, "Indique une adresse en https:// et une clé.");
+  if (estSecrete(cle)) return noter(false, "C'est une clé SECRÈTE. Ne l'utilise pas ici : prends la clé publique.");
+
+  $("tester").disabled = true;
+  let a, b;
+  try {
+    if (!await diagnostiquer(url, cle)) return;
+    a = supabase.createClient(url, cle);
+    b = supabase.createClient(url, cle);
+    const nom = "test:" + Math.random().toString(36).slice(2, 8);
+    const joueurA = a.channel(nom), joueurB = b.channel(nom);
+    let recevoir;
+    const recu = new Promise(oui => recevoir = oui);
+    joueurB.on("broadcast", { event: "essai" }, recevoir);
+    await abonner(joueurA);
+    noter(true, "Joueur 1 connecté");
+    await abonner(joueurB);
+    noter(true, "Joueur 2 connecté");
+    const debut = Date.now();
+    await joueurA.send({ type: "broadcast", event: "essai", payload: {} });
+    await delai(recu, "le message n'est pas arrivé");
+    noter(true, `Message reçu en ${Date.now() - debut} ms : le serveur est prêt`);
+  } catch (e) {
+    noter(false, "Échec : " + e.message + ". Vérifie l'adresse, la clé et les canaux publics Realtime.");
+  } finally {
+    a?.removeAllChannels();
+    b?.removeAllChannels();
+    $("tester").disabled = false;
+  }
+};
+</script>
+</body>
+</html>
