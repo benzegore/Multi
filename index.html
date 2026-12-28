@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mon serveur de jeux</title>
+<style>
+:root{color-scheme:light dark;--fond:#e8f1ee;--texte:#10342f;--carte:#fff;--accent:#0b7a68;--sur:#fff}
+@media(prefers-color-scheme:dark){:root{--fond:#0e2724;--texte:#e4f3ef;--carte:#17403a;--accent:#5fd3bd;--sur:#06231f}}
+body{margin:0 auto;max-width:32rem;padding:1.5rem 1rem;background:var(--fond);color:var(--texte);font:1.05rem/1.5 system-ui,sans-serif}
+h1{font-size:2rem;line-height:1.1}
+label{display:block;margin:.75rem 0;font-weight:600}
+input,select,button{box-sizing:border-box;width:100%;font:inherit;padding:.7rem;border-radius:.5rem;border:2px solid var(--accent);background:var(--carte);color:var(--texte)}
+button{background:var(--accent);color:var(--sur);font-weight:700;margin-top:.5rem;cursor:pointer}
+li{display:flex;justify-content:space-between}
+ul{list-style:none;padding:0}
+</style>
+</head>
+<body>
+<h1>Mon serveur de jeux</h1>
+<section id="accueil">
+  <label>Pseudo <input id="pseudo" maxlength="16"></label>
+  <label>Code du salon <input id="salon" maxlength="12" placeholder="ex. FAMILLE"></label>
+  <label>Jeu <select id="jeu"></select></label>
+  <button id="entrer">Rejoindre le salon</button>
+</section>
+<p id="etat" role="status"></p>
+<main id="zone"></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>window.GAMES = {};</script>
+<script src="games/course.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
