@@ -1,4 +1,7 @@
 // Rush : toute touche sur une cible donne un point au propriétaire de la couleur.
+const VIE = 2000;   // durée d'affichage d'une cible (ms), constante pendant toute la manche
+const AVANCE = 300; // une cible est annoncée un peu avant d'apparaître, pour absorber le retard réseau
+const GRACE = 600;  // temps laissé aux dernières touches pour arriver chez l'hôte
 GAMES.rush = {
   name: "Rush (vitesse)",
   creer({ hote, moi, joueurs, styles, diffuser, ecran }) {
@@ -7,27 +10,14 @@ GAMES.rush = {
     const actives = new Map();             // hôte : cibles en jeu
     const tardives = new Map();            // hôte : cibles tout juste expirées, le temps du trajet réseau
     const scores = Object.fromEntries(joueurs.map(j => [j.id, 0]));
-    let boucle, horloge, numero = 0;
+    let boucle, horloge, finie = false, numero = 0;
+    const attente = new Set();             // cibles annoncées, pas encore visibles
 
     function effacer(i) {
       clearTimeout(affiche[i]?.minuteur);
       affiche[i] = null;
       cases[i].querySelector(".cible")?.remove();
       cases[i].classList.remove("on");
-    }
-    // onomatopée au moment de la touche
-    function mot(i, qui) {
-      const bon = qui === moi;
-      const el = document.createElement("div");
-      el.className = bon ? "mot" : "mot rate";
-      el.textContent = bon ? DESSINS.mots[Math.floor(Math.random() * DESSINS.mots.length)] : "Oups !";
-      const detail = document.createElement("small");
-      detail.textContent = bon ? "+1 pour toi" : "+1 pour " + DESSINS.noms[joueurs.find(j => j.id === qui).c];
-      el.append(detail);
-      cases[i].querySelector(".mot")?.remove();
-      cases[i].append(el);
-      setTimeout(() => el.remove(), 620);
-      bon ? SONS.jouer(660, 990) : SONS.jouer(220, 150);
     }
     cases.forEach((el, i) => {
       effacer(i);
@@ -37,7 +27,7 @@ GAMES.rush = {
         if (!cible) return;
         effacer(i);
         navigator.vibrate?.(40);
-        mot(i, cible.qui);
+        SONS.jouer(660);
         diffuser({ type: "touche", n: cible.n });
       };
     });
@@ -50,20 +40,27 @@ GAMES.rush = {
       if (!libres.length) return;
       const place = libres[Math.floor(Math.random() * libres.length)];
       const couleur = joueurs[Math.floor(Math.random() * joueurs.length)];
-      const cible = { type: "cible", n: ++numero, ...place, qui: couleur.id, vie };
+      const cible = { type: "cible", n: ++numero, ...place, qui: couleur.id, vie, a: HORLOGE.heure() + AVANCE };
       actives.set(cible.n, cible);
       setTimeout(() => {
         if (!actives.delete(cible.n)) return;
         tardives.set(cible.n, cible);
-        setTimeout(() => tardives.delete(cible.n), 500);
-      }, vie);
+        setTimeout(() => tardives.delete(cible.n), GRACE);
+      }, AVANCE + vie);
       diffuser(cible);
     }
 
-    function fin() {
+    // même instant sur tous les téléphones : plus de cible, plus de touche
+    function arreter() {
+      finie = true;
       clearInterval(boucle);
-      clearInterval(horloge);
+      clearTimeout(horloge);
+      attente.forEach(clearTimeout);
       cases.forEach((_, i) => effacer(i));
+    }
+
+    function fin() {
+      arreter();
       const classement = joueurs
         .map(j => ({ ...j, pts: scores[j.id] }))
         .sort((a, b) => b.pts - a.pts);
@@ -80,30 +77,38 @@ GAMES.rush = {
     }
 
     return {
-      demarrer(duree) {
-        const debut = Date.now();
-        horloge = setInterval(() => {
-          document.getElementById("temps").textContent = Math.max(0, Math.ceil(duree - (Date.now() - debut) / 1000));
-        }, 200);
+      demarrer(duree, debut) {
+        const terme = debut + duree * 1000;
+        (function seconde() {
+          const reste = Math.max(0, Math.ceil((terme - HORLOGE.heure()) / 1000 - .02));
+          document.getElementById("temps").textContent = reste;
+          if (!reste) return arreter();
+          horloge = HORLOGE.a(terme - (reste - 1) * 1000, seconde);
+        })();
         if (!hote) return;
+        HORLOGE.a(terme + GRACE, () => diffuser({ type: "fin", scores, a: HORLOGE.heure() + AVANCE }));
         let prochaine = 0;
         boucle = setInterval(() => {
-          const t = Date.now(), avance = (t - debut) / (duree * 1000);
-          if (avance >= 1) return diffuser({ type: "fin", scores });
-          const vie = 2000 - 1400 * avance;   // de 2 s à 0,6 s
-          if (t < prochaine) return;
-          prochaine = t + vie / Math.max(2, joueurs.length * 0.8);
-          if (actives.size < joueurs.length) apparaitre(vie);
+          const t = HORLOGE.heure();
+          if (t < prochaine || t + AVANCE >= terme) return;
+          prochaine = t + VIE / Math.max(2, joueurs.length * 0.8);
+          if (actives.size < joueurs.length) apparaitre(VIE);
         }, 50);
       },
       recevoir(m) {
         if (m.type === "cible" && m.tel === moi) {
-          effacer(m.i);
-          const c = joueurs.find(j => j.id === m.qui).c;
-          cases[m.i].style.setProperty("--c", styles[c][0]);
-          cases[m.i].classList.add("on");
-          cases[m.i].insertAdjacentHTML("afterbegin", `<div class="cible">${DESSINS.cible(c)}</div>`);
-          affiche[m.i] = { n: m.n, qui: m.qui, minuteur: setTimeout(() => effacer(m.i), m.vie) };
+          const minuteur = HORLOGE.a(m.a, () => {
+            attente.delete(minuteur);
+            const reste = m.a + m.vie - HORLOGE.heure();
+            if (finie || reste <= 0) return;
+            effacer(m.i);
+            const c = joueurs.find(j => j.id === m.qui).c;
+            cases[m.i].style.setProperty("--c", styles[c][0]);
+            cases[m.i].classList.add("on");
+            cases[m.i].insertAdjacentHTML("afterbegin", `<div class="cible">${DESSINS.cible(c)}</div>`);
+            affiche[m.i] = { n: m.n, minuteur: setTimeout(() => effacer(m.i), reste) };
+          });
+          attente.add(minuteur);
         } else if (m.type === "touche" && hote) {
           const cible = actives.get(m.n) || tardives.get(m.n);
           if (!cible) return;
@@ -112,7 +117,7 @@ GAMES.rush = {
           scores[cible.qui]++;
         } else if (m.type === "fin") {
           Object.assign(scores, m.scores);
-          fin();
+          HORLOGE.a(m.a, fin);
         }
       }
     };

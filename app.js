@@ -46,16 +46,17 @@ function compte(n) {
   $("compte").innerHTML = `<span>${n || ""}</span>`;
   if (n) SONS.jouer(n === 1 ? 660 : 440);
 }
+function envoyer(msg) { canal.send({ type: "broadcast", event: "m", payload: msg }); }
 // envoie à tous, y compris à soi-même
 function diffuser(msg) {
-  canal.send({ type: "broadcast", event: "m", payload: msg });
+  envoyer(msg);
   recevoir(msg);
 }
 function monStyle() { return joueurs.find(j => j.id === moi); }
 
 function afficherAttente() {
   const j = monStyle();
-  $("badge").innerHTML = $("rappel").innerHTML = j ? DESSINS.badge(j.c) : "";
+  $("badge").innerHTML = j ? DESSINS.badge(j.c) : "";
   $("nom").textContent = j ? "Tu es " + DESSINS.noms[j.c] : "En attente…";
   $("consigne").textContent = j ? "Touche seulement ta couleur." : "Tu joueras dès que l'hôte te donne une place.";
   $("info").textContent = joueurs.length + (joueurs.length > 1 ? " joueurs dans la salle" : " joueur dans la salle");
@@ -74,6 +75,7 @@ function afficherAttente() {
 }
 
 function recevoir(m) {
+  if (HORLOGE.recevoir(m)) return;
   if (m.type === "joueurs") { joueurs = m.liste; afficherAttente(); }
   else if (m.type === "depart") {
     if (!monStyle()) return;
@@ -82,14 +84,17 @@ function recevoir(m) {
     $("temps").textContent = m.duree;
     jeu = GAMES[m.mode].creer({ hote, moi, joueurs: m.joueurs, styles: STYLES, diffuser, ecran });
     navigator.wakeLock?.request("screen").catch(() => {});
-    let n = 3;
-    compte(n);
-    const t = setInterval(() => {
-      if (--n) return compte(n);
-      clearInterval(t);
-      compte(0);
-      jeu.demarrer(m.duree);
-    }, 1000);
+    // tous les téléphones suivent la même horloge, quel que soit leur retard réseau
+    HORLOGE.secours(m.h);
+    const debut = m.a + 3000;
+    $("compte").hidden = false;
+    $("compte").textContent = "";
+    HORLOGE.a(m.a, function pas() {
+      const n = Math.ceil((debut - HORLOGE.heure()) / 1000 - .02);
+      if (n <= 0) { compte(0); return jeu.demarrer(m.duree, debut); }
+      compte(Math.min(3, n));
+      HORLOGE.a(debut - (n - 1) * 1000, pas);
+    });
   }
   else if (enCours) jeu.recevoir(m);
 }
@@ -125,6 +130,7 @@ function connecter(code) {
     .subscribe(async statut => {
       if (statut === "SUBSCRIBED") {
         await canal.track({ moi });
+        HORLOGE.demarrer({ envoyer, moi, hote });
         etat("");
         if ($("accueil").hidden) return;   // reconnexion : garder l'écran en cours
         ecran("salle");
@@ -145,7 +151,9 @@ function connecter(code) {
 
 $("lancer").onclick = () => {
   const duree = Math.min(300, Math.max(10, Number($("duree").value) || 30));
-  diffuser({ type: "depart", mode: $("mode").value, duree, joueurs });
+  // départ un peu dans le futur, le temps que le message arrive partout
+  const h = HORLOGE.heure();
+  diffuser({ type: "depart", mode: $("mode").value, duree, joueurs, h, a: h + 800 });
 };
 $("retour").onclick = () => window.retourSalle();
 $("quitter").onclick = () => location.replace(location.pathname);
