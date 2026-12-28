@@ -1,18 +1,33 @@
 // Rush : toute touche sur une cible donne un point au propriétaire de la couleur.
 GAMES.rush = {
   name: "Rush (vitesse)",
-  creer({ hote, moi, joueurs, styles, diffuser, voile }) {
+  creer({ hote, moi, joueurs, styles, diffuser, ecran }) {
     const cases = [...document.querySelectorAll(".moitie")];
     const affiche = [null, null];          // cible visible sur chaque moitié
     const actives = new Map();             // hôte : cibles en jeu
+    const tardives = new Map();            // hôte : cibles tout juste expirées, le temps du trajet réseau
     const scores = Object.fromEntries(joueurs.map(j => [j.id, 0]));
-    let boucle, numero = 0;
+    let boucle, horloge, numero = 0;
 
     function effacer(i) {
       clearTimeout(affiche[i]?.minuteur);
       affiche[i] = null;
-      cases[i].textContent = "";
-      cases[i].style.background = "#000";
+      cases[i].querySelector(".cible")?.remove();
+      cases[i].classList.remove("on");
+    }
+    // onomatopée au moment de la touche
+    function mot(i, qui) {
+      const bon = qui === moi;
+      const el = document.createElement("div");
+      el.className = bon ? "mot" : "mot rate";
+      el.textContent = bon ? DESSINS.mots[Math.floor(Math.random() * DESSINS.mots.length)] : "Oups !";
+      const detail = document.createElement("small");
+      detail.textContent = bon ? "+1 pour toi" : "+1 pour " + DESSINS.noms[joueurs.find(j => j.id === qui).c];
+      el.append(detail);
+      cases[i].querySelector(".mot")?.remove();
+      cases[i].append(el);
+      setTimeout(() => el.remove(), 620);
+      bon ? SONS.jouer(660, 990) : SONS.jouer(220, 150);
     }
     cases.forEach((el, i) => {
       effacer(i);
@@ -22,6 +37,7 @@ GAMES.rush = {
         if (!cible) return;
         effacer(i);
         navigator.vibrate?.(40);
+        mot(i, cible.qui);
         diffuser({ type: "touche", n: cible.n });
       };
     });
@@ -36,33 +52,40 @@ GAMES.rush = {
       const couleur = joueurs[Math.floor(Math.random() * joueurs.length)];
       const cible = { type: "cible", n: ++numero, ...place, qui: couleur.id, vie };
       actives.set(cible.n, cible);
-      setTimeout(() => actives.delete(cible.n), vie);
+      setTimeout(() => {
+        if (!actives.delete(cible.n)) return;
+        tardives.set(cible.n, cible);
+        setTimeout(() => tardives.delete(cible.n), 500);
+      }, vie);
       diffuser(cible);
     }
 
     function fin() {
       clearInterval(boucle);
+      clearInterval(horloge);
       cases.forEach((_, i) => effacer(i));
       const classement = joueurs
         .map(j => ({ ...j, pts: scores[j.id] }))
         .sort((a, b) => b.pts - a.pts);
-      voile("");
-      for (const [rang, j] of classement.entries()) {
-        const ligne = document.createElement("div");
-        ligne.style.cssText = `background:${styles[j.c][0]};width:80%;margin:.2rem;border-radius:.5rem`;
-        ligne.textContent = `${rang + 1}. ${styles[j.c][1]}  ${j.pts} pt${j.id === moi ? " (toi)" : ""}`;
-        document.getElementById("voile").append(ligne);
-      }
-      const retour = document.createElement("button");
-      retour.textContent = "Retour à la salle";
-      retour.onclick = window.retourSalle;
-      document.getElementById("voile").append(retour);
+      const [premier, second] = classement;
+      document.getElementById("verdict").textContent =
+        second && second.pts === premier.pts ? "Égalité !" :
+        premier.id === moi ? "Tu gagnes la manche !" : DESSINS.noms[premier.c] + " gagne la manche !";
+      document.getElementById("classement").innerHTML = classement.map((j, r) =>
+        `<li class="r${r + 1}" style="--c:${styles[j.c][0]};--r:${r}"><b class="rang">${r + 1}</b>` +
+        `<span class="perso">${DESSINS.badge(j.c)}</span>` +
+        `<span class="nom">${j.id === moi ? "Toi" : DESSINS.noms[j.c]}</span><b class="pts">${j.pts}</b></li>`).join("");
+      ecran("fin");
+      SONS.jouer(523, 659, 784, 1046);
     }
 
     return {
       demarrer(duree) {
-        if (!hote) return;
         const debut = Date.now();
+        horloge = setInterval(() => {
+          document.getElementById("temps").textContent = Math.max(0, Math.ceil(duree - (Date.now() - debut) / 1000));
+        }, 200);
+        if (!hote) return;
         let prochaine = 0;
         boucle = setInterval(() => {
           const t = Date.now(), avance = (t - debut) / (duree * 1000);
@@ -76,14 +99,16 @@ GAMES.rush = {
       recevoir(m) {
         if (m.type === "cible" && m.tel === moi) {
           effacer(m.i);
-          const [fond, icone] = styles[joueurs.find(j => j.id === m.qui).c];
-          cases[m.i].style.background = fond;
-          cases[m.i].textContent = icone;
-          affiche[m.i] = { n: m.n, minuteur: setTimeout(() => effacer(m.i), m.vie) };
+          const c = joueurs.find(j => j.id === m.qui).c;
+          cases[m.i].style.setProperty("--c", styles[c][0]);
+          cases[m.i].classList.add("on");
+          cases[m.i].insertAdjacentHTML("afterbegin", `<div class="cible">${DESSINS.cible(c)}</div>`);
+          affiche[m.i] = { n: m.n, qui: m.qui, minuteur: setTimeout(() => effacer(m.i), m.vie) };
         } else if (m.type === "touche" && hote) {
-          const cible = actives.get(m.n);
+          const cible = actives.get(m.n) || tardives.get(m.n);
           if (!cible) return;
           actives.delete(m.n);
+          tardives.delete(m.n);
           scores[cible.qui]++;
         } else if (m.type === "fin") {
           Object.assign(scores, m.scores);

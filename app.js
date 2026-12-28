@@ -6,15 +6,45 @@ let canal, hote = false, joueurs = [], enCours = false, jeu;
 
 for (const [id, g] of Object.entries(GAMES)) $("mode").add(new Option(g.name, id));
 const invite = new URLSearchParams(location.search).get("salon");
-if (invite) { $("code").value = invite; $("creer").hidden = true; }
+$("affiche").innerHTML = DESSINS.affiche();
 
 $("creer").onclick = () => { hote = true; connecter(Math.random().toString(36).slice(2, 6).toUpperCase()); };
-$("rejoindre").onclick = () => connecter($("code").value.trim().toUpperCase());
+$("rejoindre").onclick = $("reessayer").onclick = scanner;
+$("annuler").onclick = () => { SCANNER.arreter(); ecran("accueil"); };
+$("saisie").onsubmit = e => {
+  e.preventDefault();
+  const code = $("code").value.trim().toUpperCase();
+  if (!code) return void ($("messagescan").textContent = "Indique le code de la salle.");
+  SCANNER.arreter();
+  ecran("accueil");
+  connecter(code);
+};
+// l'appareil photo ne reste pas allumé quand on quitte l'application
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && !$("scan").hidden) { SCANNER.arreter(); ecran("accueil"); }
+});
 
-function voile(texte, chiffre) {
-  $("voile").hidden = false;
-  $("voile").className = chiffre ? "chiffre" : "";
-  $("voile").textContent = texte;
+function scanner() {
+  ecran("scan");
+  $("reessayer").hidden = true;
+  $("secours").open = false;
+  const message = t => { if ($("messagescan").textContent !== t) $("messagescan").textContent = t; };
+  SCANNER.demarrer({
+    message,
+    trouve(code) { navigator.vibrate?.(80); ecran("accueil"); connecter(code); },
+    echec(t) { message(t); $("reessayer").hidden = false; $("secours").open = true; }
+  });
+}
+
+function ecran(nom) {
+  for (const e of ["accueil", "scan", "salle", "jeu", "fin"]) $(e).hidden = e !== nom;
+  scrollTo(0, 0);
+}
+function etat(texte) { document.querySelectorAll(".etat").forEach(e => { e.textContent = texte; }); }
+function compte(n) {
+  $("compte").hidden = !n;
+  $("compte").innerHTML = `<span>${n || ""}</span>`;
+  if (n) SONS.jouer(n === 1 ? 660 : 440);
 }
 // envoie à tous, y compris à soi-même
 function diffuser(msg) {
@@ -25,9 +55,22 @@ function monStyle() { return joueurs.find(j => j.id === moi); }
 
 function afficherAttente() {
   const j = monStyle();
-  $("badge").textContent = j ? STYLES[j.c][1] : "…";
-  $("badge").style.background = j ? STYLES[j.c][0] : "none";
-  $("info").textContent = `${joueurs.length} joueur(s) dans la salle`;
+  $("badge").innerHTML = $("rappel").innerHTML = j ? DESSINS.badge(j.c) : "";
+  $("nom").textContent = j ? "Tu es " + DESSINS.noms[j.c] : "En attente…";
+  $("consigne").textContent = j ? "Touche seulement ta couleur." : "Tu joueras dès que l'hôte te donne une place.";
+  $("info").textContent = joueurs.length + (joueurs.length > 1 ? " joueurs dans la salle" : " joueur dans la salle");
+  // ne recrée que les nouveaux badges, pour n'animer que les arrivées
+  const groupe = $("groupe");
+  for (const li of [...groupe.children]) if (!joueurs.some(p => p.id === li.dataset.id)) li.remove();
+  for (const p of joueurs) {
+    if ([...groupe.children].some(li => li.dataset.id === p.id)) continue;
+    const li = document.createElement("li");
+    li.dataset.id = p.id;
+    li.className = p.id === moi ? "toi" : "";
+    li.title = DESSINS.noms[p.c];
+    li.innerHTML = DESSINS.badge(p.c);
+    groupe.append(li);
+  }
 }
 
 function recevoir(m) {
@@ -35,16 +78,16 @@ function recevoir(m) {
   else if (m.type === "depart") {
     if (!monStyle()) return;
     enCours = true;
-    $("salon").hidden = true;
-    $("jeu").hidden = false;
-    jeu = GAMES[m.mode].creer({ hote, moi, joueurs: m.joueurs, styles: STYLES, diffuser, voile });
+    ecran("jeu");
+    $("temps").textContent = m.duree;
+    jeu = GAMES[m.mode].creer({ hote, moi, joueurs: m.joueurs, styles: STYLES, diffuser, ecran });
     navigator.wakeLock?.request("screen").catch(() => {});
     let n = 3;
-    voile(n, true);
+    compte(n);
     const t = setInterval(() => {
-      if (--n) return voile(n, true);
+      if (--n) return compte(n);
       clearInterval(t);
-      $("voile").hidden = true;
+      compte(0);
       jeu.demarrer(m.duree);
     }, 1000);
   }
@@ -53,8 +96,7 @@ function recevoir(m) {
 
 window.retourSalle = () => {
   enCours = false;
-  $("voile").hidden = $("jeu").hidden = true;
-  $("salon").hidden = false;
+  ecran("salle");
   if (hote) majJoueurs();
 };
 
@@ -72,8 +114,6 @@ function majJoueurs() {
 }
 
 function connecter(code) {
-  const etat = t => $("etat").textContent = t;
-  if (!code) return etat("Indique le code de la salle.");
   if (!window.supabase || !CONFIG.url || !CONFIG.key) return etat("Supabase non chargé ou config.js incomplet.");
   $("creer").disabled = $("rejoindre").disabled = true;
   etat("Connexion…");
@@ -85,14 +125,17 @@ function connecter(code) {
     .subscribe(async statut => {
       if (statut === "SUBSCRIBED") {
         await canal.track({ moi });
-        $("accueil").hidden = true;
-        $("attente").hidden = false;
-        etat("Salle " + code);
+        etat("");
+        if ($("accueil").hidden) return;   // reconnexion : garder l'écran en cours
+        ecran("salle");
+        afficherAttente();
+        $("codesalle").textContent = code;
         if (hote) {
-          $("hote").hidden = false;
+          $("hote").hidden = $("qr").hidden = false;
+          $("attente").textContent = "Scanne pour rejoindre";
           $("qr").replaceChildren();
           const lien = location.origin + location.pathname + "?salon=" + code;
-          if (window.QRCode) new QRCode($("qr"), { text: lien, width: 200, height: 200 });
+          if (window.QRCode) new QRCode($("qr"), { text: lien, width: 400, height: 400 });
         }
       } else if (statut === "CHANNEL_ERROR" || statut === "TIMED_OUT") {
         etat("Connexion impossible : vérifie config.js et recharge la page.");
@@ -104,3 +147,7 @@ $("lancer").onclick = () => {
   const duree = Math.min(300, Math.max(10, Number($("duree").value) || 30));
   diffuser({ type: "depart", mode: $("mode").value, duree, joueurs });
 };
+$("retour").onclick = () => window.retourSalle();
+$("quitter").onclick = () => location.replace(location.pathname);
+// lien ouvert depuis l'appareil photo du téléphone : entrée directe dans la salle
+if (invite) connecter(invite.trim().toUpperCase());

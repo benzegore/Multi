@@ -12,10 +12,21 @@ GitHub Pages héberge les fichiers, Supabase Realtime relie les joueurs. Aucune 
 
 Les réglages Realtime du projet doivent autoriser les canaux publics.
 
+## Rejoindre une salle
+« Rejoindre une salle » ouvre l'appareil photo et lit le QR code affiché chez l'hôte.
+Les images restent sur l'appareil. L'appareil photo ne fonctionne qu'en https (cas de GitHub Pages).
+
+## Installer le jeu sur un appareil
+- Android, Chrome ou Edge sur ordinateur : bouton « Installer le jeu » sur la page d'accueil.
+- iPhone, iPad : bouton Partager, puis « Sur l'écran d'accueil ».
+
+Une connexion internet reste nécessaire pour jouer. Les mises à jour du dépôt arrivent
+à l'ouverture suivante, sans réinstaller.
+
 ## Sécurité
 Toute personne ayant l'adresse de la page peut rejoindre un salon si elle connaît son code.
 Ne pas y échanger d'informations personnelles.
 
 ## Ajouter un jeu
-Créer `games/nom.js` qui définit `GAMES.nom = { name, start(zone, api) }`,
+Créer `games/nom.js` qui définit `GAMES.nom = { name, creer(api) }` (voir `rush.js`),
 puis l'ajouter dans `index.html` avant `app.js`.

@@ -3,48 +3,94 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mon serveur de jeux</title>
-<style>
-body{margin:0;background:#111319;color:#fff;font:1.05rem/1.5 system-ui,sans-serif;text-align:center}
-#salon{max-width:28rem;margin:0 auto;padding:1.5rem 1rem}
-input,select,button{box-sizing:border-box;width:100%;font:inherit;padding:.8rem;margin:.35rem 0;border-radius:.6rem;border:2px solid #fff;background:#111319;color:#fff}
-button{background:#fff;color:#111319;font-weight:700}
-#qr{background:#fff;padding:12px;width:200px;margin:1rem auto}
-#badge{font-size:5rem;border-radius:1rem;padding:1rem}
-#jeu{position:fixed;inset:0;display:flex;flex-direction:column;background:#000;touch-action:none;user-select:none;-webkit-user-select:none}
-.moitie{flex:1;display:flex;align-items:center;justify-content:center;font-size:30vmin;border:2px solid #222}
-#voile{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#111319;font-size:2rem;padding:1rem}
-#voile.chiffre{font-size:40vmin}
-[hidden]{display:none!important}
-</style>
+<title>Rush</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#ffd60a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Rush">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preload" href="bangers.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<section id="salon">
+<div class="decor" aria-hidden="true"></div>
+
+<section class="ecran" id="accueil">
   <h1>Rush</h1>
-  <div id="accueil">
-    <button id="creer">Créer une salle (hôte)</button>
-    <input id="code" placeholder="Code de la salle" maxlength="6">
-    <button id="rejoindre">Rejoindre</button>
+  <div id="affiche" aria-hidden="true"></div>
+  <div class="panneau">
+    <button class="btn prim" id="creer">Créer une salle</button>
+    <button class="btn sec" id="rejoindre">Rejoindre une salle</button>
+    <p class="etat" role="status"></p>
+    <button class="mini" id="installer" hidden>Installer le jeu</button>
+    <p id="aide-installer" hidden>Pour installer le jeu : bouton Partager, puis «&nbsp;Sur l'écran d'accueil&nbsp;».</p>
+    <button class="mini son">Son coupé</button>
   </div>
-  <div id="attente" hidden>
-    <div id="badge"></div>
-    <p id="info"></p>
-    <div id="hote" hidden>
-      <div id="qr"></div>
-      <label>Mode <select id="mode"></select></label>
-      <label>Durée de la manche (secondes) <input id="duree" type="number" min="10" max="300" value="30"></label>
-      <button id="lancer">Lancer la partie</button>
-    </div>
-  </div>
-  <p id="etat" role="status"></p>
 </section>
-<div id="jeu" hidden><div class="moitie"></div><div class="moitie"></div></div>
-<div id="voile" hidden></div>
+
+<section class="ecran" id="scan" hidden>
+  <div class="haut"><button class="mini" id="annuler">Annuler</button></div>
+  <h2>Scanne le QR code</h2>
+  <div class="viseur"><video id="camera" playsinline muted></video><i></i></div>
+  <p class="carte" id="messagescan" role="status"></p>
+  <button class="btn sec" id="reessayer" hidden>Réessayer</button>
+  <details id="secours">
+    <summary>Pas d'appareil photo ?</summary>
+    <form class="duo" id="saisie">
+      <label class="champ">Code de la salle <input id="code" maxlength="6" autocomplete="off" autocapitalize="characters"></label>
+      <button class="btn sec">Entrer</button>
+    </form>
+  </details>
+</section>
+
+<section class="ecran" id="salle" hidden>
+  <div class="haut"><button class="mini" id="quitter">Quitter</button><button class="mini son">Son coupé</button></div>
+  <div class="carte identite">
+    <div id="badge"></div>
+    <div><h2 id="nom"></h2><p id="consigne"></p></div>
+  </div>
+  <div class="carte joueurs"><p id="info" role="status"></p><ul id="groupe"></ul></div>
+  <div class="panneau">
+    <div class="invit">
+      <div id="qr" hidden></div>
+      <div><p>Salle</p><strong id="codesalle"></strong><p id="attente">L'hôte va lancer la partie…</p></div>
+    </div>
+    <div id="hote" hidden>
+      <div class="reglages">
+        <label class="champ">Mode <select id="mode"></select></label>
+        <label class="champ">Durée (s) <input id="duree" type="number" inputmode="numeric" min="10" max="300" value="30"></label>
+      </div>
+      <button class="btn prim" id="lancer">Lancer la partie</button>
+    </div>
+    <p class="etat" role="status"></p>
+  </div>
+</section>
+
+<section class="ecran" id="jeu" hidden>
+  <div class="moitie"></div>
+  <div class="hud"><div class="moi"><div id="rappel"></div><span>Ta couleur</span></div><b id="temps"></b></div>
+  <div class="moitie"></div>
+</section>
+
+<section class="ecran" id="fin" hidden>
+  <h2 id="verdict"></h2>
+  <ol id="classement"></ol>
+  <button class="btn prim" id="retour">Retour à la salle</button>
+</section>
+
+<div id="compte" hidden></div>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="config.js"></script>
 <script>window.GAMES = {};</script>
+<script src="dessins.js"></script>
+<script src="scanner.js"></script>
 <script src="rush.js"></script>
 <script src="app.js"></script>
+<script src="installer.js"></script>
 </body>
 </html>

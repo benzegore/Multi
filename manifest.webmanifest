@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "Rush",
+  "short_name": "Rush",
+  "description": "Jeu de vitesse multijoueur sur téléphone.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#ffd60a",
+  "theme_color": "#ffd60a",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

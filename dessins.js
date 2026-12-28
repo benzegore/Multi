@@ -1,0 +1,59 @@
+// Dessins et sons du style bande dessinée. Même ordre que STYLES dans app.js.
+const COULEURS = ["#e8192c","#1e88ff","#ff1493","#ff8c00","#7b2ff7","#00a86b","#e0b000","#00b8c4"];
+const NOMS = ["Étoile","Flocon","Fleur","Soleil","Losange","Trèfle","Cœur","Rond"];
+const rayon = (n, y, h, w = 3.2) => Array.from({ length: n }, (_, i) => `<rect x="${12 - w / 2}" y="${y}" width="${w}" height="${h}" rx="${w / 2}" transform="rotate(${i * 360 / n} 12 12)"/>`).join("");
+const autour = (n, d, r) => Array.from({ length: n }, (_, i) => { const a = i * 2 * Math.PI / n - Math.PI / 2; return `<circle cx="${(12 + d * Math.cos(a)).toFixed(2)}" cy="${(12 + d * Math.sin(a)).toFixed(2)}" r="${r}"/>`; }).join("");
+const FORMES = [
+  '<path d="M12 1.5 15 8.4l7.5.7-5.7 5 1.7 7.4L12 17.6l-6.5 3.9 1.7-7.4-5.7-5 7.5-.7z"/>',
+  rayon(6, 1, 11) + autour(6, 6.6, 2.1),
+  autour(5, 5.6, 4.4) + '<circle cx="12" cy="12" r="4"/>',
+  '<circle cx="12" cy="12" r="5.4"/>' + rayon(8, .8, 4.6, 2.8),
+  '<path d="M12 1 20.5 12 12 23 3.5 12z"/>',
+  '<circle cx="12" cy="6.6" r="4.7"/><circle cx="6.6" cy="14" r="4.7"/><circle cx="17.4" cy="14" r="4.7"/><path d="M10.6 11h2.8l1.8 11.5H8.8z"/>',
+  '<path d="M12 21.8C4 15.6 1.6 11.8 1.6 8A5.4 5.4 0 0 1 12 5.9 5.4 5.4 0 0 1 22.4 8c0 3.8-2.4 7.6-10.4 13.8z"/>',
+  '<circle cx="12" cy="12" r="9"/>'
+];
+// symbole du joueur, blanc cerné d'encre ; x, y = centre
+const symbole = (i, x, y, t, encre = "#1a1020", fond = "#fff") => `<g transform="translate(${x - t / 2} ${y - t / 2}) scale(${t / 24})"><g fill="${encre}" stroke="${encre}" stroke-width="3" stroke-linejoin="round">${FORMES[i]}</g><g fill="${fond}">${FORMES[i]}</g></g>`;
+const eclat = (n, R, r, cx, cy, k = 1) => Array.from({ length: n * 2 }, (_, i) => { const a = i * Math.PI / n, d = (i % 2 ? r : R * (.86 + .14 * Math.sin(i * 2.700))); return `${(cx + d * Math.cos(a) * k).toFixed(1)},${(cy + d * Math.sin(a)).toFixed(1)}`; }).join(" ");
+
+window.DESSINS = {
+  noms: NOMS,
+  mots: ["PAF !", "BIM !", "VLAN !", "TCHAC !"],
+  badge: i => `<svg viewBox="0 0 100 100"><polygon points="${eclat(11, 48, 35, 50, 50)}" fill="${COULEURS[i]}" stroke="#111" stroke-width="4" stroke-linejoin="round"/>${symbole(i, 50, 50, 46, "#111")}</svg>`,
+  cible: i => `<svg viewBox="0 0 100 100"><polygon points="${eclat(12, 50, 36, 52, 53)}" fill="#111"/><polygon points="${eclat(12, 48, 35, 50, 50)}" fill="#fff" stroke="#111" stroke-width="2.500" stroke-linejoin="round"/>${symbole(i, 50, 50, 46, "#111", COULEURS[i])}</svg>`,
+  affiche: () => `<svg viewBox="0 0 360 400" preserveAspectRatio="xMidYMid slice"><g fill="#6cc8ff">${Array.from({ length: 18 }, (_, i) => { const a = i * 20 * Math.PI / 180, b = a + .17; return `<path d="M180 190L${180 + 420 * Math.cos(a)} ${190 + 420 * Math.sin(a)} ${180 + 420 * Math.cos(b)} ${190 + 420 * Math.sin(b)}z"/>`; }).join("")}</g>
+  <g transform="rotate(-9 150 290)"><rect x="82" y="190" width="150" height="260" rx="20" fill="#111"/><rect x="92" y="204" width="130" height="118" fill="#e3202b"/><rect x="92" y="328" width="130" height="110" fill="#ffd60a"/>${symbole(0, 157, 268, 70, "#111")}</g>
+  <g class="boum"><polygon points="${eclat(15, 178, 118, 188, 124, 1)}" fill="#111"/><polygon points="${eclat(15, 172, 114, 180, 116, 1)}" fill="#fff" stroke="#111" stroke-width="5"/><polygon points="${eclat(15, 146, 98, 180, 116, 1)}" fill="#ffd60a"/><text x="180" y="150" text-anchor="middle" transform="rotate(-8 180 116)" font-family="Bangers,Impact,sans-serif" font-size="104" fill="#e3202b" stroke="#111" stroke-width="14" stroke-linejoin="round" paint-order="stroke">RUSH !</text></g>
+  <g class="main" stroke="#111" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"><path fill="#ffc9a3" d="M186 262c-10-14 8-28 21-15l44 46c4-12 18-14 25-5 7-9 21-8 26 3 10-6 23 1 24 13l6 60-46 46-62-38c-14-9-36-30-48-40-12-12 4-28 20-17l24 15z"/><path fill="none" d="m276 288 14 22M302 291l10 20"/><path fill="#fff" d="m274 398 62-54 60 60-60 60z"/></g></svg>`
+};
+
+window.SONS = (() => {
+  let actif = false, audio;
+  try { actif = localStorage.getItem("rush-son") === "oui"; } catch {}
+  const boutons = document.querySelectorAll(".son");
+  const afficher = () => boutons.forEach(b => { b.textContent = actif ? "Son activé" : "Son coupé"; });
+  function jouer(...notes) {
+    if (!actif || !window.AudioContext) return;
+    audio ||= new AudioContext();
+    audio.resume();
+    notes.forEach((frequence, i) => {
+      const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + i * .07;
+      o.type = "sawtooth";
+      o.frequency.value = frequence;
+      g.gain.setValueAtTime(.08, t);
+      g.gain.exponentialRampToValueAtTime(.001, t + .14);
+      o.connect(g).connect(audio.destination);
+      o.start(t);
+      o.stop(t + .15);
+    });
+  }
+  boutons.forEach(b => b.onclick = () => {
+    actif = !actif;
+    try { localStorage.setItem("rush-son", actif ? "oui" : "non"); } catch {}
+    afficher();
+    jouer(660);
+  });
+  afficher();
+  return { jouer };
+})();
