@@ -110,7 +110,7 @@ h2{font-size:40px;line-height:1}#info{background:#ffd60a;border:3px solid #111;w
 .pts small{font-size:max(18px,.32em);margin-left:.3em;-webkit-text-stroke-width:5px}
 
 /* Réflexe : un seul grand écran par joueur */
-#reflexe{display:none}
+#reflexe{display:none;position:relative}
 [data-mode=reflexe]>.moitie,[data-mode=reflexe]>.hud{display:none}
 [data-mode=reflexe]>#reflexe{display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:16px;text-align:center;overflow:hidden;font-size:22px;background:#6cc8ff radial-gradient(#fff5 26%,#0000 28%) 0 0/14px 14px}
 #reflexe h2{font-size:clamp(40px,14vmin,84px)}
@@ -131,8 +131,61 @@ h2{font-size:40px;line-height:1}#info{background:#ffd60a;border:3px solid #111;w
 #reflexe .total b{font:400 24px/1 Bangers,Impact,sans-serif}
 @media(max-height:680px){#reflexe.bilan{gap:6px;padding:6px 10px}#reflexe.bilan h2{font-size:28px}#reflexe ol{gap:4px}#reflexe li{grid-template-columns:36px minmax(0,1fr) auto auto;padding:1px 10px;font-size:15px}#reflexe .gain{font-size:28px}}
 .contour{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 0 4px #fff,inset 0 0 26px 6px var(--c)}
+/* fonds clairs (Rush, Réflexe) et jaune (Duel) : bord plus épais à la couleur du joueur */
+:is([data-mode=rush],[data-mode=reflexe],[data-mode=duel]) .contour{box-shadow:inset 0 0 0 4px #111,inset 0 0 0 12px var(--c),inset 0 0 40px 18px var(--c)}
 
 /* Pseudo */
 #entree{gap:18px;justify-content:center}#entree .haut{position:absolute;top:max(16px,env(safe-area-inset-top))}#entree h2{text-align:center}
 #nom,#annonce h2,#verdict,.nom{overflow-wrap:anywhere}
 .nom{white-space:nowrap}.r1 .nom{font-size:18px}.r1 .pts small{display:block;margin:-6px 0 0}#classement .r1{gap:10px}.r1 .perso{flex:none;width:80px}
+
+/* Duel : écrans noirs, deux zones s'allument, puis tous les téléphones prennent la couleur du gagnant */
+#jeu[data-mode=duel]{background:#000}
+[data-mode=duel] .moitie:not(.on){background:#000;border:3px dashed #4a4a4a}
+[data-mode=duel] .moitie.touchee{background:#ffd60a}[data-mode=duel] .touchee .cible{visibility:hidden}
+[data-mode=duel] .cible{animation:none}
+[data-mode=duel] .hud{background:#000;color:#fff;transform:none;gap:18px}
+[data-mode=duel] #temps{display:none}
+[data-mode=duel] #phase{display:block;order:-1;font:400 28px/1 Bangers,Impact,sans-serif;letter-spacing:.02em}
+[data-mode=duel] #qui{flex:none;display:flex;align-items:center;gap:8px;font:400 32px/1 Bangers,Impact,sans-serif;white-space:nowrap}
+[data-mode=duel] #qui svg{width:46px;flex:none}
+#annonce .btn{max-width:22rem}
+.affrontement{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;width:100%;max-width:34rem}
+.affrontement svg{width:min(100%,34vmin);margin:auto}.affrontement b{display:block;font-size:19px;overflow-wrap:anywhere}
+.affrontement strong{font:400 clamp(44px,14vmin,80px)/1 Bangers,Impact,sans-serif;color:#ffd60a}
+#annonce .repeche{background:#ffd60a;color:#111;padding:4px 14px}
+#annonce.gagne{background:repeating-conic-gradient(from 0deg,var(--c) 0 9deg,color-mix(in srgb,var(--c) 78%,#000) 9deg 18deg);gap:8px}
+#annonce.gagne>svg{width:min(30vmin,150px)}#annonce.gagne>.coche{width:min(46vmin,230px)}
+.coche path{fill:none;stroke:#fff;stroke-width:17;stroke-linecap:round;stroke-linejoin:round;paint-order:stroke;filter:drop-shadow(3px 4px 0 #111)}
+#annonce.gagne h2,#annonce.gagne .score{color:#fff;-webkit-text-stroke:9px #111;paint-order:stroke fill}
+#annonce.gagne p:not(.score){background:#fff;color:#111;border:3px solid #111;padding:2px 12px}
+#annonce.gagne .score{font:400 64px/1.1 Bangers,Impact,sans-serif}
+@media(orientation:landscape) and (max-height:600px){[data-mode=duel] .hud{width:150px;padding:8px}#annonce.gagne{gap:2px}#annonce.gagne>.coche{width:22vmin}#annonce.gagne>svg{width:20vmin}#annonce.gagne .score{font-size:44px}}
+
+/* Plus de 8 joueurs : tout doit tenir sur un écran de téléphone */
+#groupe:has(>:nth-child(9)){gap:4px 6px}
+#groupe:has(>:nth-child(9)) svg{width:38px}#groupe:has(>:nth-child(9)) span{font-size:12px;line-height:1.2}
+#fin:has(li:nth-child(9)){gap:12px;padding-top:max(10px,env(safe-area-inset-top));padding-bottom:max(12px,env(safe-area-inset-bottom))}
+#fin:has(li:nth-child(9)) h2{font-size:32px;-webkit-text-stroke-width:7px}
+#classement:has(>:nth-child(9)){gap:6px}
+#classement:has(>:nth-child(9)) li:not(.r1){display:grid;grid-template-columns:auto 1fr;align-items:center;padding:3px 4px 3px 22px;border-width:4px}
+#classement:has(>:nth-child(9)) li:not(.r1) .perso{width:min(44px,6dvh)}
+#classement:has(>:nth-child(9)) li:not(.r1) .pts{grid-area:1/2;font-size:26px;line-height:1;-webkit-text-stroke-width:5px}
+#classement:has(>:nth-child(9)) li:not(.r1) .pts small{display:block;margin:0;font-size:11px;letter-spacing:0;-webkit-text-stroke-width:3px}
+#classement:has(>:nth-child(9)) li:not(.r1) .nom{grid-column:1/-1;margin-left:-18px;border-width:2px;padding:0 3px;font-size:12px;overflow:hidden;text-overflow:ellipsis}
+#classement:has(>:nth-child(9)) .r1{min-height:0;padding:4px 8px}#classement:has(>:nth-child(9)) .r1 .perso{width:min(80px,11dvh)}
+#classement:has(>:nth-child(9)) .r1 .pts{font-size:min(64px,9dvh)}
+#classement:has(>:nth-child(9)) .rang{width:30px;line-height:24px;font-size:17px;border-width:4px;top:-4px;left:-4px}
+.tetes:has(>:nth-child(9)) svg{width:min(19vmin,96px)}
+#reflexe.dense{padding:8px;gap:8px}
+#reflexe.dense ol{grid-template-rows:repeat(var(--l),auto);grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px 6px}
+#reflexe.dense li{grid-template-columns:28px minmax(0,1fr) auto;gap:0 5px;padding:3px 5px;border-width:3px;border-left-width:8px;font-size:12px}
+#reflexe.dense li>svg{grid-row:1/3}#reflexe.dense li span b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#reflexe.dense li>span:nth-of-type(1){grid-area:1/2/3/3}
+#reflexe.dense .gain{font-size:22px;grid-area:1/3}
+#reflexe.dense .total{grid-area:2/3;border:0;padding:0;min-width:0;font-size:11px;text-align:right}#reflexe.dense .total b{font-size:15px;margin-left:3px}
+@media(max-height:700px){
+#fin:has(li:nth-child(9)){gap:8px}#fin:has(li:nth-child(9)) h2{font-size:26px}#fin:has(li:nth-child(9)) .btn{min-height:44px;padding:6px 18px;font-size:22px}
+#classement:has(>:nth-child(9)){gap:4px}#classement:has(>:nth-child(9)) li:not(.r1){padding-block:1px;border-width:3px}#classement:has(>:nth-child(9)) li:not(.r1) .perso{width:32px}
+#classement:has(>:nth-child(9)) li:not(.r1) .nom{line-height:1.2}#classement:has(>:nth-child(9)) .r1 .perso{width:54px}#classement:has(>:nth-child(9)) .r1 .pts{font-size:46px}
+}

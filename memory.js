@@ -12,6 +12,9 @@
   // une note par zone, sur toute la partie : gamme sans demi-ton, pour bien les distinguer (8 téléphones = 16 zones)
   const GAMME = [0, 2, 4, 7, 9];
   const note = k => 261.63 * 2 ** (Math.floor(k / 5) + GAMME[k % 5] / 12);
+  // plus de 8 téléphones : gamme majeure, partant plus bas, pour que 32 notes restent agréables à entendre
+  const MAJEURE = [0, 2, 4, 5, 7, 9, 11];
+  const noteGrande = k => 196 * 2 ** (Math.floor(k / 7) + MAJEURE[k % 7] / 12);
   const temps = n => 6000 + 2000 * n;   // temps pour répondre
   const zones = n => n + (n > 1 ? " zones" : " zone");
   const $ = id => document.getElementById(id);
@@ -23,7 +26,7 @@
     creer({ hote, moi, joueurs, styles, diffuser, ecran, presents, zones: depart }) {
       const cases = [...document.querySelectorAll(".moitie")];
       const couleur = id => joueurs.find(j => j.id === id).c;
-      const maNote = i => note(2 * joueurs.findIndex(j => j.id === moi) + i);
+      const maNote = i => (joueurs.length > 8 ? noteGrande : note)(2 * joueurs.findIndex(j => j.id === moi) + i);
       const joueur = id => joueurs.find(j => j.id === id);
       let minuteurs = [], ouvert = null, dernier = [0, 0];
       const plan = (h, f) => minuteurs.push(HORLOGE.a(h, f));
@@ -44,14 +47,6 @@
         const dessin = cases[i].firstElementChild;
         minuteurs.push(setTimeout(() => dessin.remove(), duree));
       }
-      // le bord s'illumine deux fois : valide la touche sur une zone où il y avait un symbole
-      function scintiller(el) {
-        el.querySelector(".contour")?.remove();
-        el.insertAdjacentHTML("beforeend", '<div class="contour"></div>');
-        const bord = el.lastElementChild;
-        bord.animate([{ opacity: 0 }, { opacity: 1, offset: .2 }, { opacity: .15, offset: .45 }, { opacity: .8, offset: .65 }, { opacity: 0 }],
-          { duration: 560, easing: "ease-out", fill: "both" }).onfinish = () => bord.remove();
-      }
       function annoncer(ids, titre, texte) {
         $("annonce").innerHTML = `<div class="tetes">${ids.map(id => DESSINS.badge(couleur(id))).join("")}</div><h2>${titre}</h2><p>${texte}</p>`;
         $("annonce").hidden = false;
@@ -63,7 +58,7 @@
           const h = HORLOGE.heure();
           if (!ouvert || h - dernier[i] < REBOND) return;
           dernier[i] = h;
-          if (ouvert.zones.has(i)) scintiller(el);
+          if (ouvert.zones.has(i)) DESSINS.scintiller(el);
           navigator.vibrate?.(40);
           SONS.note(maNote(i));
           diffuser({ type: "touche", n: ouvert.n, tel: moi, i, h });

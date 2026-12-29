@@ -1,4 +1,5 @@
 // Horloge commune : chaque téléphone estime son décalage avec celui de l'hôte.
+// Un message est reçu par tous les téléphones : à 16, les mesures doivent rester rares (limite de Supabase).
 // Aller-retour : l'hôte renvoie son heure ; la mesure la plus rapide est la plus précise.
 window.HORLOGE = (() => {
   let mesures = [], decalage = 0, envoyer, moi, hote = true, minuteurs = [];
@@ -7,7 +8,7 @@ window.HORLOGE = (() => {
 
   const demander = () => envoyer({ type: "ping", de: moi, t: locale() });
   function salve() {                                   // quelques mesures rapprochées
-    for (let i = 0; i < 6; i++) minuteurs.push(setTimeout(demander, i * 250));
+    for (let i = 0; i < 4; i++) minuteurs.push(setTimeout(demander, i * 250));
   }
   function demarrer(options) {
     ({ envoyer, moi, hote } = options);
@@ -17,7 +18,7 @@ window.HORLOGE = (() => {
     mesures = [];
     if (hote) return;
     salve();
-    demarrer.boucle = setInterval(demander, 5000);
+    demarrer.boucle = setInterval(demander, 30000);
   }
   // renvoie true si le message concernait l'horloge
   function recevoir(m) {
@@ -29,7 +30,7 @@ window.HORLOGE = (() => {
     if (m.a === moi && !hote) {
       const trajet = locale() - m.t;
       mesures.push({ trajet, decalage: m.h + trajet / 2 - locale() });
-      mesures = mesures.slice(-15);
+      mesures = mesures.slice(-8);
       decalage = mesures.reduce((a, b) => b.trajet < a.trajet ? b : a).decalage;
     }
     return true;

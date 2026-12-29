@@ -1,6 +1,8 @@
 // Dessins et sons du style bande dessinée. Même ordre que STYLES dans app.js.
-const COULEURS = ["#e8192c","#1e88ff","#ff1493","#ff8c00","#7b2ff7","#00a86b","#e0b000","#00b8c4"];
-const NOMS = ["Étoile","Flocon","Fleur","Soleil","Losange","Trèfle","Cœur","Rond"];
+const COULEURS = ["#e8192c","#1e88ff","#ff1493","#ff8c00","#7b2ff7","#00a86b","#e0b000","#00b8c4",
+                  "#a6e800","#8e0f4f","#b8d8ff","#8a4b1c","#5c6470","#ffb3a0","#6b7a1a","#a03ac0"];
+const NOMS = ["Étoile","Flocon","Fleur","Soleil","Losange","Trèfle","Cœur","Rond",
+              "Éclair","Lune","Croix","Couronne","Poisson","Champignon","Sablier","Chat"];
 const rayon = (n, y, h, w = 3.2) => Array.from({ length: n }, (_, i) => `<rect x="${12 - w / 2}" y="${y}" width="${w}" height="${h}" rx="${w / 2}" transform="rotate(${i * 360 / n} 12 12)"/>`).join("");
 const autour = (n, d, r) => Array.from({ length: n }, (_, i) => { const a = i * 2 * Math.PI / n - Math.PI / 2; return `<circle cx="${(12 + d * Math.cos(a)).toFixed(2)}" cy="${(12 + d * Math.sin(a)).toFixed(2)}" r="${r}"/>`; }).join("");
 const FORMES = [
@@ -11,19 +13,36 @@ const FORMES = [
   '<path d="M12 1 20.5 12 12 23 3.5 12z"/>',
   '<circle cx="12" cy="6.6" r="4.7"/><circle cx="6.6" cy="14" r="4.7"/><circle cx="17.4" cy="14" r="4.7"/><path d="M10.6 11h2.8l1.8 11.5H8.8z"/>',
   '<path d="M12 21.8C4 15.6 1.6 11.8 1.6 8A5.4 5.4 0 0 1 12 5.9 5.4 5.4 0 0 1 22.4 8c0 3.8-2.4 7.6-10.4 13.8z"/>',
-  '<circle cx="12" cy="12" r="9"/>'
+  '<circle cx="12" cy="12" r="9"/>',
+  '<path d="M14.5 1 4 13.6h6.4L8.6 23 20 9.6h-6.8z"/>',
+  '<path d="M15.5 1.8A10.5 10.5 0 1 0 22 16.6 8.6 8.6 0 0 1 15.5 1.8z"/>',
+  '<path d="M8.3 1.8h7.4v6.5h6.5v7.4h-6.5v6.5H8.3v-6.5H1.8V8.3h6.5z"/>',
+  '<path d="M1.5 5.5 7 10.8 12 3l5 7.8 5.5-5.3L20.3 20.5H3.7z"/>',
+  '<path d="M1.2 12C4.5 6.6 11 4.6 16.2 10L22.8 5.3v13.4L16.2 14C11 19.4 4.5 17.4 1.2 12z"/>',
+  '<path d="M1.5 13C1.5 6 6 1.8 12 1.8S22.5 6 22.5 13z"/><path d="M8.8 13h6.4l1.2 9.5H7.6z"/>',
+  '<path d="M3.5 1.5h17v3L13.8 12l6.7 7.5v3h-17v-3L10.2 12 3.5 4.5z"/>',
+  '<path fill-rule="evenodd" d="M2 .8 8.8 6.5h6.400L22 .8v13c0 5.500-4.5 9-10 9s-10-3.500-10-9zM6 12.5a2.2 2.6 0 1 0 4.4 0 2.2 2.6 0 1 0-4.4 0zM13.6 12.5a2.2 2.6 0 1 0 4.4 0 2.2 2.6 0 1 0-4.4 0zM10.3 17.6h3.400L12 19.8z"/>'
 ];
 // symbole du joueur, blanc cerné d'encre ; x, y = centre
 const symbole = (i, x, y, t, encre = "#1a1020", fond = "#fff") => `<g transform="translate(${x - t / 2} ${y - t / 2}) scale(${t / 24})"><g fill="${encre}" stroke="${encre}" stroke-width="3" stroke-linejoin="round">${FORMES[i]}</g><g fill="${fond}">${FORMES[i]}</g></g>`;
-const eclat = (n, R, r, cx, cy, k = 1) => Array.from({ length: n * 2 }, (_, i) => { const a = i * Math.PI / n, d = (i % 2 ? r : R * (.86 + .14 * Math.sin(i * 2.700))); return `${(cx + d * Math.cos(a) * k).toFixed(1)},${(cy + d * Math.sin(a)).toFixed(1)}`; }).join(" ");
+const eclat = (n, R, r, cx, cy, k = 1) => Array.from({ length: n * 2 }, (_, i) => { const a = i * Math.PI / n, d = (i % 2 ? r : R * (.86 + .14 * Math.sin(i * 2.7))); return `${(cx + d * Math.cos(a) * k).toFixed(1)},${(cy + d * Math.sin(a)).toFixed(1)}`; }).join(" ");
 
 window.DESSINS = {
   noms: NOMS,
+  // le bord de la zone s'illumine deux fois, à la couleur i : valide une touche sur un symbole (tous les jeux)
+  scintiller(zone, i) {
+    zone.querySelector(".contour")?.remove();
+    zone.insertAdjacentHTML("beforeend", '<div class="contour"></div>');
+    const bord = zone.lastElementChild;
+    if (i !== undefined) bord.style.setProperty("--c", COULEURS[i]);
+    bord.animate([{ opacity: 0 }, { opacity: 1, offset: .2 }, { opacity: .15, offset: .45 }, { opacity: .8, offset: .65 }, { opacity: 0 }],
+      { duration: 560, easing: "ease-out", fill: "both" }).onfinish = () => bord.remove();
+  },
   // pseudo du joueur ; vient d'un autre téléphone, donc à utiliser avec textContent, ou nomHtml dans du HTML
   nom: j => String(j.nom || NOMS[j.c]).slice(0, 12),
   nomHtml: j => DESSINS.nom(j).replace(/[&<>"']/g, x => `&#${x.charCodeAt(0)};`),
   badge: i => `<svg viewBox="0 0 100 100"><polygon points="${eclat(11, 48, 35, 50, 50)}" fill="${COULEURS[i]}" stroke="#111" stroke-width="4" stroke-linejoin="round"/>${symbole(i, 50, 50, 46, "#111")}</svg>`,
-  cible: i => `<svg viewBox="0 0 100 100"><polygon points="${eclat(12, 50, 36, 52, 53)}" fill="#111"/><polygon points="${eclat(12, 48, 35, 50, 50)}" fill="#fff" stroke="#111" stroke-width="2.500" stroke-linejoin="round"/>${symbole(i, 50, 50, 46, "#111", COULEURS[i])}</svg>`,
+  cible: i => `<svg viewBox="0 0 100 100"><polygon points="${eclat(12, 50, 36, 52, 53)}" fill="#111"/><polygon points="${eclat(12, 48, 35, 50, 50)}" fill="#fff" stroke="#111" stroke-width="2.5" stroke-linejoin="round"/>${symbole(i, 50, 50, 46, "#111", COULEURS[i])}</svg>`,
   affiche: () => `<svg viewBox="0 0 360 400" preserveAspectRatio="xMidYMid slice"><g fill="#6cc8ff">${Array.from({ length: 18 }, (_, i) => { const a = i * 20 * Math.PI / 180, b = a + .17; return `<path d="M180 190L${180 + 420 * Math.cos(a)} ${190 + 420 * Math.sin(a)} ${180 + 420 * Math.cos(b)} ${190 + 420 * Math.sin(b)}z"/>`; }).join("")}</g>
   <g transform="rotate(-9 150 290)"><rect x="82" y="190" width="150" height="260" rx="20" fill="#111"/><rect x="92" y="204" width="130" height="118" fill="#e3202b"/><rect x="92" y="328" width="130" height="110" fill="#ffd60a"/>${symbole(0, 157, 268, 70, "#111")}</g>
   <g class="boum"><polygon points="${eclat(15, 178, 118, 188, 124, 1)}" fill="#111"/><polygon points="${eclat(15, 172, 114, 180, 116, 1)}" fill="#fff" stroke="#111" stroke-width="5"/><polygon points="${eclat(15, 146, 98, 180, 116, 1)}" fill="#ffd60a"/><text x="180" y="150" text-anchor="middle" transform="rotate(-8 180 116)" font-family="Bangers,Impact,sans-serif" font-size="104" fill="#e3202b" stroke="#111" stroke-width="14" stroke-linejoin="round" paint-order="stroke">RUSH !</text></g>

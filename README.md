@@ -12,6 +12,11 @@ GitHub Pages héberge les fichiers, Supabase Realtime relie les joueurs. Aucune 
 
 Les réglages Realtime du projet doivent autoriser les canaux publics.
 
+## Nombre de joueurs
+16 joueurs au plus par salle, un par téléphone connecté. Un message envoyé compte une fois par téléphone
+qui le reçoit, et l'offre gratuite de Supabase accepte 100 messages par seconde en moyenne sur une minute :
+grouper les messages d'un nouveau jeu, et éviter de lancer deux salles de 16 en même temps.
+
 ## Rejoindre une salle
 « Rejoindre une salle » ouvre l'appareil photo et lit le QR code affiché chez l'hôte.
 Les images restent sur l'appareil. L'appareil photo ne fonctionne qu'en https (cas de GitHub Pages).

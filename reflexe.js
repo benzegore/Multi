@@ -31,7 +31,7 @@
       const couleur = id => joueurs.find(j => j.id === id).c;
       const joueur = id => joueurs.find(j => j.id === id);
       const c = couleur(moi);
-      let minuteurs = [], phase = "repos", apparu = 0, manche = 0, bilanVu = 0, renvoi, garde;
+      let minuteurs = [], phase = "repos", apparu = 0, manche = 0, bilanVu = 0, renvois = [], garde;
       const plan = (h, f) => minuteurs.push(HORLOGE.a(h, f));
       // envoyé trois fois : un message perdu bloquerait un téléphone, un doublon est ignoré
       const annoncer = m => { for (const d of [0, 200, 500]) setTimeout(diffuser, d, m); };
@@ -39,7 +39,7 @@
       function vider() {
         minuteurs.forEach(clearTimeout);
         minuteurs = [];
-        clearInterval(renvoi);
+        renvois.forEach(clearTimeout);
         clearTimeout(garde);
       }
       function afficher(etat, html) {
@@ -64,12 +64,14 @@
           SONS.jouer(220, 165);
         } else {
           afficher("info", `<h2>${secondes(reponse.ms)}</h2><p>On attend les autres…</p>`);
+          DESSINS.scintiller(zone, c);
           SONS.jouer(660);
         }
         navigator.vibrate?.(40);
         const message = { type: "reaction", n: manche, id: moi, ...reponse };
         diffuser(message);
-        renvoi = setInterval(() => diffuser(message), 700);   // jusqu'au bilan
+        // jusqu'au bilan, au cas où un message se perde ; peu de renvois, car chacun est reçu par tous les téléphones
+        renvois = [1200, 2600, 4500].map(d => setTimeout(diffuser, d, message));
       }
 
       zone.onpointerdown = e => {
@@ -102,11 +104,12 @@
       function montrerBilan(m) {
         if (m.n <= bilanVu) return;
         bilanVu = manche = m.n;
+        renvois.forEach(clearTimeout);
         const derniere = m.n >= manches;
         plan(m.a, () => {
           vider();
           phase = "repos";
-          afficher("bilan", `<h2>Manche ${m.n} / ${manches}</h2><ol>` + m.lignes.map(l => {
+          afficher(m.lignes.length > 8 ? "bilan dense" : "bilan", `<h2>Manche ${m.n} / ${manches}</h2><ol style="--l:${Math.ceil(m.lignes.length / 2)}">` + m.lignes.map(l => {
             const k = couleur(l.id);
             return `<li style="--c:${styles[k][0]}"${l.id === moi ? ' class="toi"' : ""}>${DESSINS.badge(k)}` +
               `<span><b>${DESSINS.nomHtml(joueur(l.id))}</b>${l.faute === "tot" ? "Trop tôt" : l.faute ? "Trop tard" : secondes(l.ms)}</span>` +

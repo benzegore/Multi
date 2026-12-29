@@ -1,6 +1,9 @@
 const $ = id => document.getElementById(id);
 const STYLES = [["#e8192c","★"],["#1e88ff","❄"],["#ff1493","✿"],["#ff8c00","☀"],
-                ["#7b2ff7","♦"],["#00a86b","♣"],["#e0b000","♥"],["#00b8c4","●"]];
+                ["#7b2ff7","♦"],["#00a86b","♣"],["#e0b000","♥"],["#00b8c4","●"],
+                // à partir du 9e joueur
+                ["#a6e800","⚡"],["#8e0f4f","☾"],["#b8d8ff","✚"],["#8a4b1c","♛"],
+                ["#5c6470","🐟"],["#ffb3a0","🍄"],["#6b7a1a","⧗"],["#a03ac0","🐱"]];
 const moi = Math.random().toString(36).slice(2, 10);
 let canal, pseudo = "", hote = false, joueurs = [], enCours = false, jeu, mode = "rush";
 
@@ -9,6 +12,7 @@ $("mode").value = mode;   // le navigateur peut avoir gardé l'ancien choix
 $("mode").onchange = () => {
   // chaque réglage indique son jeu dans data-jeu (index.html)
   document.querySelectorAll("[data-jeu]").forEach(e => { e.hidden = e.dataset.jeu !== $("mode").value; });
+  etat("");
   majJoueurs();           // les autres téléphones affichent la règle du jeu choisi
 };
 const invite = new URLSearchParams(location.search).get("salon");
@@ -172,6 +176,9 @@ function connecter(code) {
 }
 
 $("lancer").onclick = () => {
+  const min = GAMES[$("mode").value].min || 1;
+  if (joueurs.length < min) return etat(`Il faut au moins ${min} joueurs.`);
+  etat("");
   const duree = Math.min(300, Math.max(10, Number($("duree").value) || 30));
   const manches = Math.min(20, Math.max(3, Math.round(Number($("manches").value)) || 3));
   // départ un peu dans le futur, le temps que le message arrive partout
