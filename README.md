@@ -28,5 +28,6 @@ Toute personne ayant l'adresse de la page peut rejoindre un salon si elle conna�
 Ne pas y échanger d'informations personnelles.
 
 ## Ajouter un jeu
-Créer `games/nom.js` qui définit `GAMES.nom = { name, creer(api) }` (voir `rush.js`),
-puis l'ajouter dans `index.html` avant `app.js`.
+Créer `nom.js` qui définit `GAMES.nom = { name, consigne, creer(api) }` (voir `rush.js` et `memory.js`),
+puis l'ajouter dans `index.html` avant `app.js` et dans la liste `FICHIERS` de `sw.js`.
+Ses réglages se mettent dans la salle (`index.html`) avec `data-jeu="nom"`, et partent dans le message `depart` (`app.js`).

@@ -4,6 +4,7 @@ const AVANCE = 300; // une cible est annoncée un peu avant d'apparaître, pour 
 const GRACE = 600;  // temps laissé aux dernières touches pour arriver chez l'hôte
 GAMES.rush = {
   name: "Rush (vitesse)",
+  consigne: "Touche seulement ta couleur.",
   creer({ hote, moi, joueurs, styles, diffuser, ecran }) {
     const cases = [...document.querySelectorAll(".moitie")];
     const affiche = [null, null];          // cible visible sur chaque moitié

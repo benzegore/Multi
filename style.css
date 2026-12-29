@@ -95,3 +95,38 @@ h2{font-size:40px;line-height:1}#info{background:#ffd60a;border:3px solid #111;w
 #messagescan{text-align:center}
 #secours{text-align:center}#secours summary{min-height:44px;padding:10px;cursor:pointer;text-decoration:underline}
 #secours .duo{text-align:left;background:#fff;border:5px solid #111;padding:14px}
+
+/* Memory : zones noires, tout s'allume sur fond noir */
+#qui,#phase{display:none}
+#jeu[data-mode=memory]{background:#000}
+[data-mode=memory] .moitie{background:#000;border:3px dashed #4a4a4a}
+[data-mode=memory] .moitie.saisie{border:5px solid var(--c)}
+[data-mode=memory] .hud{background:#000;color:#fff;transform:none}
+[data-mode=memory] #qui{display:block;width:50px;height:50px}
+[data-mode=memory] #phase{display:block;font:400 30px/1 Bangers,Impact,sans-serif;letter-spacing:.02em;min-width:6.5ch;text-align:center}
+#annonce{position:absolute;inset:0;z-index:6;background:#000;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px;text-align:center}
+#annonce h2{font-size:clamp(40px,13vmin,76px)}#annonce p{font-size:22px}
+.tetes{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}.tetes svg{width:min(24vmin,130px);animation:boumin .3s cubic-bezier(.3,1.9,.5,1)}.tetes svg:only-child{width:min(52vmin,260px)}
+.pts small{font-size:max(18px,.32em);margin-left:.3em;-webkit-text-stroke-width:5px}
+
+/* Réflexe : un seul grand écran par joueur */
+#reflexe{display:none}
+[data-mode=reflexe]>.moitie,[data-mode=reflexe]>.hud{display:none}
+[data-mode=reflexe]>#reflexe{display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:16px;text-align:center;overflow:hidden;font-size:22px;background:#6cc8ff radial-gradient(#fff5 26%,#0000 28%) 0 0/14px 14px}
+#reflexe h2{font-size:clamp(40px,14vmin,84px)}
+#reflexe.attente{background:#111;color:#fff}
+#reflexe.visible{background:#fff}
+#reflexe.visible svg{width:100%;height:100%}
+#reflexe.faute{background:#e3202b;color:#fff}
+#reflexe .gros{font:400 110px/1 Bangers,Impact,sans-serif}
+#reflexe .btn{max-width:22rem}
+#reflexe.bilan{gap:12px;overflow-y:auto;justify-content:safe center;background:#ffd60a}
+#reflexe.bilan h2{font-size:38px}
+#reflexe ol{width:100%;max-width:30rem;display:grid;gap:7px}
+#reflexe li{display:grid;grid-template-columns:46px minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:4px 10px;background:#fff;border:4px solid #111;border-left:14px solid var(--c);text-align:left;font-size:17px;line-height:1.15}
+#reflexe li.toi{box-shadow:5px 5px 0 #111}
+#reflexe li span b{display:block}
+#reflexe .gain{font:400 34px/1 Bangers,Impact,sans-serif;min-width:2ch;text-align:right}
+#reflexe .total{text-align:center;font-size:14px;border-left:3px solid #111;padding-left:10px;min-width:58px}
+#reflexe .total b{font:400 24px/1 Bangers,Impact,sans-serif}
+@media(max-height:680px){#reflexe.bilan{gap:6px;padding:6px 10px}#reflexe.bilan h2{font-size:28px}#reflexe ol{gap:4px}#reflexe li{grid-template-columns:36px minmax(0,1fr) auto auto;padding:1px 10px;font-size:15px}#reflexe .gain{font-size:28px}}

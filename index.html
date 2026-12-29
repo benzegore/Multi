@@ -60,8 +60,10 @@
     </div>
     <div id="hote" hidden>
       <div class="reglages">
-        <label class="champ">Mode <select id="mode"></select></label>
-        <label class="champ">Durée (s) <input id="duree" type="number" inputmode="numeric" min="10" max="300" value="30"></label>
+        <label class="champ">Jeu <select id="mode"></select></label>
+        <label class="champ" data-jeu="rush">Durée (s) <input id="duree" type="number" inputmode="numeric" min="10" max="300" value="30"></label>
+        <label class="champ" data-jeu="memory" hidden>Départ <select id="zones"><option value="3">3 zones</option><option value="4">4 zones</option><option value="5">5 zones</option></select></label>
+        <label class="champ" data-jeu="reflexe" hidden>Manches <input id="manches" type="number" inputmode="numeric" min="3" max="20" value="3"></label>
       </div>
       <button class="btn prim" id="lancer">Lancer la partie</button>
     </div>
@@ -71,8 +73,10 @@
 
 <section class="ecran" id="jeu" hidden>
   <div class="moitie"></div>
-  <div class="hud"><b id="temps" aria-label="Temps restant"></b></div>
+  <div class="hud"><div id="qui"></div><span id="phase" role="status"></span><b id="temps" aria-label="Temps restant"></b></div>
   <div class="moitie"></div>
+  <div id="annonce" role="status" hidden></div>
+  <div id="reflexe"></div>
 </section>
 
 <section class="ecran" id="fin" hidden>
@@ -91,6 +95,8 @@
 <script src="scanner.js"></script>
 <script src="horloge.js"></script>
 <script src="rush.js"></script>
+<script src="memory.js"></script>
+<script src="reflexe.js"></script>
 <script src="app.js"></script>
 <script src="installer.js"></script>
 </body>
