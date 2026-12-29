@@ -58,3 +58,10 @@ puis l'ajouter dans `index.html` avant `app.js` et dans la liste `FICHIERS` de `
 `taupe-*.webp` sont calculées à l'avance avec Blender à partir de modèles 3D créés pour ce jeu.
 La lumière du décor vient de `forest.exr`, du paquet `@pmndrs/assets` (licence CC0, domaine public).
 Une planche contient 12 vues : 1 à 4 la sortie, 5 à 9 en vie, 10 à 12 assommée.
+
+## Capteur de mouvement (L'Équilibriste)
+Il ne fonctionne qu'en https. Un iPhone demande l'autorisation après une touche du joueur ; sans autorisation
+ou sans capteur, la bille se dirige avec le doigt.
+
+## Dessin mystère et Qui de nous ?
+Les mots sont dans `MOTS` (`dessin.js`, une famille par ligne), les questions dans `QUESTIONS` (`quidenous.js`, une par ligne).

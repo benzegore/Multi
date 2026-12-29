@@ -207,15 +207,19 @@ h2{font-size:40px;line-height:1}#info{background:#ffd60a;border:3px solid #111;w
 /* Règles du jeu, avant chaque partie */
 #regles{gap:16px}#regles .haut{margin:0}#regles h2,#regles>p{text-align:center}#regles h2{font-size:52px}
 #postes{background:#ffd60a;border:3px solid #111;padding:4px 12px;align-self:center}
+/* jeux individuels : le symbole du joueur */
+#monsymbole{display:flex;align-items:center;gap:14px;align-self:center;max-width:100%;background:#fff;border:4px solid #111;box-shadow:6px 6px 0 var(--c);padding:4px 18px 4px 8px}
+#monsymbole svg{flex:none;width:96px;height:96px}#monsymbole b{display:block;font:400 34px/1 Bangers,Impact,sans-serif;letter-spacing:.02em;overflow-wrap:anywhere}
+#monsymbole p{line-height:1.2}#regles:has(#monsymbole:not([hidden])){gap:12px}#regles:has(#monsymbole:not([hidden])) #listeregles{gap:9px;padding-block:12px}
 #listeregles{flex:1;display:grid;gap:14px;align-content:safe center;counter-reset:r}
 #listeregles li{counter-increment:r;display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:center;font-size:19px}
 #listeregles li::before{content:counter(r);display:grid;place-items:center;height:44px;background:#6cc8ff;border:3px solid #111;font:400 26px/1 Bangers,Impact,sans-serif}
 #prets{font:400 28px/1 Bangers,Impact,sans-serif!important}
-@media(max-height:700px){#regles{gap:10px}#regles h2{font-size:40px}#listeregles{gap:8px;padding:10px}#listeregles li{font-size:17px;line-height:1.25}#regles .btn{min-height:48px;padding:8px 18px}}
+@media(max-height:700px){#monsymbole{gap:10px;padding:0 10px 0 4px}#monsymbole svg{width:68px;height:68px;display:block}#monsymbole b{font-size:26px}#regles:has(#monsymbole:not([hidden])){gap:7px;padding-block:10px}#regles:has(#monsymbole:not([hidden])) h2{font-size:32px}#regles:has(#monsymbole:not([hidden])) #listeregles{gap:4px;padding:6px 8px}#regles:has(#monsymbole:not([hidden])) #listeregles li{font-size:16px;line-height:1.18}#regles:has(#monsymbole:not([hidden])) #prets{font-size:22px!important}#regles:has(#monsymbole:not([hidden])) .btn{min-height:44px;padding-block:4px;font-size:22px}#regles{gap:10px}#regles h2{font-size:40px}#listeregles{gap:8px;padding:10px}#listeregles li{font-size:17px;line-height:1.25}#regles .btn{min-height:48px;padding:8px 18px}}
 
 /* Jeux sur #plateau (socle.js) : un seul grand écran par téléphone */
 #jeu.plein>:is(.moitie,.hud){display:none}
-#plateau{display:none}#jeu.plein>#plateau{display:flex}
+#plateau{display:none}#jeu.plein>#plateau{display:flex}#jeu.plein>#plateau.grille,#jeu.plein>#plateau.cartes{display:grid}#jeu.plein>#plateau.mienne{display:block}
 #plateau{position:relative;flex:1;flex-direction:column;align-items:center;justify-content:safe center;gap:16px;padding:16px;text-align:center;overflow:hidden;font-size:21px;background:#6cc8ff radial-gradient(#fff5 26%,#0000 28%) 0 0/14px 14px}
 #plateau h2{font-size:clamp(38px,12vmin,76px);overflow-wrap:anywhere;max-width:100%}
 #plateau h3{margin:0;font:400 clamp(30px,8vmin,50px)/1.05 Bangers,Impact,sans-serif;letter-spacing:.02em;overflow-wrap:anywhere}
@@ -244,7 +248,7 @@ h2{font-size:40px;line-height:1}#info{background:#ffd60a;border:3px solid #111;w
 .cases .choisi{background:#111;color:#fff}
 .cases.dense{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.cases.dense button{padding:4px 2px;font-size:12px}.cases.dense svg{width:min(50px,8dvh)}
 .solution{display:flex;justify-content:center;gap:22px;font-size:17px}.solution svg{width:min(26vmin,110px);margin:auto}
-#plateau.grille{display:grid!important;grid-template:repeat(2,minmax(0,1fr))/minmax(0,1fr);gap:8px;padding:0;background:#111}
+#plateau.grille{grid-template:repeat(2,minmax(0,1fr))/minmax(0,1fr);gap:8px;padding:0;background:#111}
 .tuile{position:relative;display:grid;place-items:center;overflow:hidden;min-height:0;cursor:pointer;background:#fff}
 .tuile>svg{width:86%;height:86%;pointer-events:none}
 .tuile .contour{box-shadow:inset 0 0 0 4px #111,inset 0 0 0 12px var(--c),inset 0 0 40px 18px var(--c)}
@@ -253,7 +257,7 @@ h2{font-size:40px;line-height:1}#info{background:#ffd60a;border:3px solid #111;w
 
 /* La Bombe */
 #plateau.bombe{background:#2b2438;color:#fff}
-#plateau.mienne{background:#ffd60a!important;display:block!important;padding:0!important}
+#plateau.mienne{background:#ffd60a!important;padding:0!important}
 .engin{position:absolute;width:min(46vmin,230px);padding:0;border:0;background:none;touch-action:none;animation:boumin .2s cubic-bezier(.3,1.9,.5,1)}
 .engin svg{width:100%;overflow:visible}.engin.loin{position:static;width:min(34vmin,170px);height:auto;pointer-events:none;animation:none}.bombe:not(.mienne) .porteur svg{width:min(34vmin,170px)}
 .engin.partie{transform:scale(0) rotate(90deg);transition:transform .25s;pointer-events:none}
@@ -287,7 +291,7 @@ h2{font-size:40px;line-height:1}#info{background:#ffd60a;border:3px solid #111;w
 @media(max-height:700px){#classement:has(>:nth-child(4)):not(:has(>:nth-child(9))){gap:6px}#classement:has(>:nth-child(4)):not(:has(>:nth-child(9))) .r1{min-height:0}
 #classement:has(>:nth-child(4)):not(:has(>:nth-child(9))) li:not(.r1) .perso{width:46px}#classement:has(>:nth-child(4)):not(:has(>:nth-child(9))) li:not(.r1) .pts{font-size:27px}
 #classement:has(>:nth-child(4)):not(:has(>:nth-child(9))) li{padding:4px}#fin:has(li:nth-child(4)){gap:10px}#fin:has(li:nth-child(4)) h2{font-size:36px}}
-@media(orientation:landscape) and (max-height:600px){#regles{max-width:none;gap:6px;padding-block:8px}#regles h2{font-size:32px;margin-top:-44px}#listeregles{grid-template-columns:1fr 1fr;padding:8px}#listeregles li{font-size:15px;line-height:1.2;grid-template-columns:32px minmax(0,1fr)}#listeregles li::before{height:32px;font-size:20px}#prets{font-size:20px!important}#regles .btn{max-width:26rem;align-self:center;min-height:42px;padding:4px 18px;font-size:22px}#regles .haut{position:relative;z-index:1}}
+@media(orientation:landscape) and (max-height:600px){#monsymbole{padding:0 14px 0 6px;box-shadow:4px 4px 0 var(--c)}#monsymbole svg{width:58px;height:58px}#regles{max-width:none;gap:6px;padding-block:8px}#regles h2{font-size:32px!important;margin-top:-44px}#listeregles{grid-template-columns:1fr 1fr;padding:8px}#listeregles li{font-size:15px;line-height:1.2;grid-template-columns:32px minmax(0,1fr)}#listeregles li::before{height:32px;font-size:20px}#prets{font-size:20px!important}#regles .btn{max-width:26rem;align-self:center;min-height:42px;padding:4px 18px;font-size:22px}#regles .haut{position:relative;z-index:1}}
 #plateau.grille{align-items:stretch;justify-content:stretch}
 
 /* La Taupe : forêt en images 3D, une équipe à la fois (--equipe) */
@@ -355,7 +359,7 @@ h2{font-size:40px;line-height:1}#info{background:#ffd60a;border:3px solid #111;w
 .piege.phrase svg{flex:none;width:min(20vmin,84px);animation:boumin .25s cubic-bezier(.3,1.9,.5,1)}
 .piege.phrase p{background:#fff;border:5px solid #111;border-radius:22px;box-shadow:5px 5px 0 #111;padding:12px 16px;font-size:clamp(21px,6.4vmin,32px);line-height:1.15;overflow-wrap:anywhere;animation:boumin .25s cubic-bezier(.3,1.9,.5,1)}
 /* L'Intrus : la même grille sur chaque téléphone, l'intrus à une place différente */
-#plateau.cartes{display:grid!important;grid-template:repeat(var(--rangees),minmax(0,1fr))/repeat(var(--colonnes),minmax(0,1fr));align-items:stretch;justify-content:stretch;gap:6px;padding:0;background:#111}
+#plateau.cartes{grid-template:repeat(var(--rangees),minmax(0,1fr))/repeat(var(--colonnes),minmax(0,1fr));align-items:stretch;justify-content:stretch;gap:6px;padding:0;background:#111}
 .carton-intrus{position:relative;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;overflow:hidden;background:#fff;cursor:pointer}
 .carton-intrus>svg{width:92%;height:92%;pointer-events:none}
 .carton-intrus.rate{background:#e3202b}.carton-intrus.trouve{background:#ffd60a}
@@ -363,3 +367,71 @@ h2{font-size:40px;line-height:1}#info{background:#ffd60a;border:3px solid #111;w
 .carton-intrus .contour{box-shadow:inset 0 0 0 4px #111,inset 0 0 0 10px var(--c)}
 @media(orientation:landscape) and (max-height:600px){#plateau.cartes{grid-template:repeat(var(--colonnes),minmax(0,1fr))/repeat(var(--rangees),minmax(0,1fr))}}
 @media(orientation:landscape) and (max-height:600px){#plateau.bombe:not(.mienne):not(.eclate){gap:4px}.engin.loin,.bombe:not(.mienne) .porteur svg{width:26vmin}#plateau.bombe:not(.mienne):not(.eclate) h2{font-size:34px}}
+
+/* Éléments communs à plusieurs des cinq jeux */
+#plateau .enjeu{background:#e3202b;color:#fff;border:3px solid #111;padding:2px 14px}
+.elus{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}.elus svg{width:min(26vmin,13dvh,110px);animation:boumin .3s cubic-bezier(.3,1.9,.5,1)}
+
+/* Dessin mystère : la feuille en haut, les mots ou les outils en bas */
+#plateau.dessin{gap:8px;padding:8px;justify-content:flex-start;background:#ffd60a;touch-action:none}
+#plateau .mot{background:#fff;border:5px solid #111;box-shadow:6px 6px 0 #111;padding:8px 18px;transform:rotate(-2deg)}
+.feuille{position:relative;flex:none;width:min(100%,100dvh - 292px,34rem);aspect-ratio:1;border:5px solid #111;background:#fff}
+.feuille canvas{display:block;width:100%;height:100%;touch-action:none}
+.auteur .feuille{width:min(100%,100dvh - 196px,34rem)}
+.mots{flex:1;width:100%;max-width:34rem;display:grid;grid-template:repeat(4,minmax(0,1fr))/repeat(3,minmax(0,1fr));gap:6px}
+.mots button{background:#fff;border:3px solid #111;padding:2px 4px;font-size:16px;line-height:1.05;min-height:40px;overflow-wrap:break-word;hyphens:auto}
+.mots.bloque{opacity:.4}.mots button:disabled{background:#e3202b;color:#fff;text-decoration:line-through}
+.mots.trouve button:not(.bon){opacity:.3}.mots .bon{background:#7bd36b}
+.outils{display:grid;gap:8px;width:100%;max-width:34rem}
+.encres{display:grid;grid-template-columns:repeat(7,minmax(0,1fr)) minmax(0,1.8fr);gap:6px}
+.encres button{height:46px;padding:0;background:var(--e);border:3px solid #111;font-size:15px}.encres .choisi{box-shadow:0 0 0 3px #fff,0 0 0 6px #111}
+.actions{display:flex;justify-content:center;gap:10px}
+.vignette{display:block;width:min(38vmin,22dvh);border:4px solid #111}.solution .reponse{align-self:center;overflow-wrap:anywhere}
+
+/* Qui de nous ? */
+#plateau.question{background:#ff9ecb radial-gradient(#fff5 26%,#0000 28%) 0 0/14px 14px}
+#plateau.question h3{background:#fff;border:5px solid #111;box-shadow:6px 6px 0 #111;padding:10px 14px;margin-bottom:8px;max-width:30rem;font-size:clamp(25px,7vmin,38px)}
+#plateau.question>p{background:#fff;border:3px solid #111;padding:2px 12px;font-size:18px}
+
+/* Le Plus Petit */
+.nombres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%;max-width:26rem;flex:0 1 auto}
+.nombres button{background:#fff;border:5px solid #111;box-shadow:4px 4px 0 #111;font:400 clamp(34px,9dvh,64px)/1.2 Bangers,Impact,sans-serif;padding:4px 0}
+.nombres.dense{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.nombres.dense button{font-size:clamp(26px,6dvh,42px)}
+.nombres .choisi{background:#111;color:#fff;box-shadow:none}
+.tirage{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:30rem}
+.tirage>div{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px;background:#fff;border:3px solid #111;padding:2px 6px}.tirage b{font:400 26px/1 Bangers,Impact,sans-serif;margin-right:4px}
+.tirage svg{width:28px}.tirage .bon{background:#7bd36b}.tirage .double{opacity:.6}.tirage .double b{text-decoration:line-through}
+
+/* Bras de fer */
+#plateau.bras{background:#ff8c42 radial-gradient(#fff4 26%,#0000 28%) 0 0/14px 14px;touch-action:none}
+.arene{position:relative;width:100%;max-width:34rem;padding:14px 0;overflow:hidden;background:#fff8;border:5px solid #111}
+.arene i{position:absolute;inset:0 auto 0 calc(50% - 3px);width:6px;background:#111}
+.corde{position:relative;display:flex;align-items:center;width:64%;margin:0 auto;transform:translateX(calc(var(--x,0)*28%));transition:transform .28s linear}
+.corde span{flex:1;height:14px;background:repeating-linear-gradient(115deg,#8a4b1c 0 7px,#d79a5b 7px 14px);border-block:3px solid #111}
+.corde b{width:20px;height:38px;background:#e3202b;border:3px solid #111}.tireur{flex:none;width:min(17vmin,84px)}
+.noms{display:flex;justify-content:space-between;gap:10px;width:100%;max-width:34rem;font-size:18px}.noms b{background:#fff;border:3px solid #111;padding:0 8px;overflow:hidden;text-overflow:ellipsis}
+.tapes{font:400 min(30vmin,20dvh)/1 Bangers,Impact,sans-serif;color:#fff;-webkit-text-stroke:14px #111;paint-order:stroke fill}
+#plateau.joue.go{background:repeating-conic-gradient(from 0deg,var(--c) 0 9deg,color-mix(in srgb,var(--c) 62%,#fff) 9deg 18deg)}
+#plateau.joue .barre,#plateau.joue .ordre{background:#fff;border:3px solid #111;padding:2px 12px}
+#plateau.vainqueur{background:repeating-conic-gradient(from 0deg,var(--c) 0 9deg,color-mix(in srgb,var(--c) 78%,#000) 9deg 18deg)}
+#plateau.vainqueur h2{color:#fff;-webkit-text-stroke:9px #111;paint-order:stroke fill}#plateau.vainqueur p{background:#fff;border:3px solid #111;padding:2px 12px}
+.bras .affrontement strong{color:#fff;-webkit-text-stroke:10px #111;paint-order:stroke fill}
+#plateau.joue .contour{box-shadow:inset 0 0 0 4px #111,inset 0 0 0 12px #fff}
+
+/* L'Équilibriste : --d = diamètre du plateau au départ, la bille en fait un dixième */
+#plateau.bille{background:#2b3a67 radial-gradient(#fff2 26%,#0000 28%) 0 0/14px 14px;color:#fff;gap:10px;touch-action:none}
+.piste{--d:min(92vw,100dvh - 190px);position:relative;width:var(--d);height:var(--d);display:grid;place-items:center;flex:none}
+.piste>*{grid-area:1/1}
+.rondelle{width:100%;height:100%;border-radius:50%;border:6px solid #111;background:radial-gradient(circle,#e3202b 0 9%,#fff 9.5% 32%,#ffd60a 32.5% 64%,#ff8c00 64.5%)}
+.piste.danger .rondelle{background:radial-gradient(circle,#e3202b 0 9%,#fff 9.5% 32%,#ffd60a 32.5% 64%,#e3202b 64.5%)}
+.boule{width:10%;height:10%;display:grid;place-items:center;will-change:transform}.boule svg{width:150%;overflow:visible}
+.boule.tombee svg{transform:scale(0) rotate(200deg);transition:transform .7s ease-in}
+.vent{position:absolute;inset:0;margin:auto;width:26%;height:26%;display:grid;place-items:center;opacity:.55}.vent svg{width:100%}
+.chrono-bille{font:400 36px/1 Bangers,Impact,sans-serif;font-variant-numeric:tabular-nums}
+@media(orientation:landscape) and (max-height:600px){
+#jeu.plein>#plateau.dessin{display:grid;grid-template:auto minmax(0,1fr)/auto minmax(0,1fr);place-items:center}.dessin .feuille,.auteur .feuille{grid-area:1/1/3/2;width:calc(100dvh - 16px)}.dessin .barre{grid-area:1/2}.dessin :is(.mots,.outils){grid-area:2/2;height:100%;align-content:center}
+.nombres,.nombres.dense{grid-template-columns:repeat(9,minmax(0,1fr));max-width:none}.nombres button{font-size:30px}
+.piste{--d:calc(100dvh - 20px)}#plateau.bille .barre{position:absolute;top:8px;left:12px;width:150px;flex-direction:column;align-items:flex-start}#plateau.bille .aide{position:absolute;bottom:8px;left:12px;width:150px;font-size:17px}
+.tapes{font-size:22vmin;position:absolute;right:20px;bottom:8px}}
+@media(max-height:700px){#plateau.liste:has(.dense){gap:6px;padding:8px}#plateau.liste:has(.dense) :is(.elus svg,.vignette){width:min(19vmin,9dvh)}#plateau.question:has(.dense) h2{font-size:26px}.tirage svg{width:22px}.tirage b{font-size:20px}}
+@media(max-height:700px){#fin:has(li:nth-child(6)){padding-top:8px;padding-bottom:8px;gap:7px}}
