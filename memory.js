@@ -2,11 +2,11 @@
 // L'hôte arbitre. Qui se trompe est éliminé, puis on ajoute une zone à chaque tour de table.
 (() => {
   const AVANCE = 500;      // chaque étape est annoncée un peu avant, pour absorber le retard réseau
-  const ANNONCE = 2600;    // « À toi, Étoile ! » avant la suite
-  const PAS = 1000;        // une zone toutes les PAS ms…
-  const VUE = 700;         // …visible VUE ms : le noir entre deux distingue une zone répétée
-  const VERDICT = 1800;
-  const BILAN = 3000;
+  const ANNONCE = 2100;    // « À toi, Étoile ! » avant la suite
+  const PAS = 800;         // une zone toutes les PAS ms…
+  const VUE = 550;         // …visible VUE ms : le noir entre deux distingue une zone répétée
+  const VERDICT = 1450;
+  const BILAN = 2400;
   const TRI = 250;         // attente avant de juger une touche, pour remettre dans l'ordre celles de deux téléphones
   const REBOND = 120;      // deux contacts plus rapprochés sur la même zone comptent pour un
   // une note par zone, sur toute la partie : gamme sans demi-ton, pour bien les distinguer (8 téléphones = 16 zones)
@@ -21,8 +21,15 @@
 
   GAMES.memory = {
     name: "Memory",
-    son: true,   // la partie se joue aussi à l'oreille
+    partage: true,
+    reglages: { zones: 3 },
     consigne: "À ton tour, retiens où passe ton symbole.",
+    regles: ({ zones }) => [
+      `À ton tour, ton symbole passe sur ${zones} zones. Une même zone peut revenir.`,
+      "Retouche les mêmes zones, dans le même ordre, avant la fin du temps.",
+      "Si tu te trompes, tu es éliminé. Une zone de plus à chaque tour de table.",
+      "Le dernier en jeu gagne."
+    ],
     creer({ hote, moi, joueurs, styles, diffuser, ecran, presents, zones: depart }) {
       const cases = [...document.querySelectorAll(".moitie")];
       const couleur = id => joueurs.find(j => j.id === id).c;
@@ -150,13 +157,8 @@
         let tels = joueurs.filter(j => la.includes(j.id));
         if (!tels.length) tels = joueurs;   // coupure de l'hôte : liste des présents inconnue
         const toutes = tels.flatMap(j => [{ tel: j.id, i: 0 }, { tel: j.id, i: 1 }]);
-        const suite = [];
-        let sac = [];
-        while (suite.length < n) {          // une zone ne revient qu'une fois toutes les autres passées
-          if (!sac.length) sac = [...toutes];
-          suite.push(...sac.splice(Math.floor(Math.random() * sac.length), 1));
-        }
-        return suite;
+        // au hasard à chaque fois : une même zone peut revenir, même deux fois de suite
+        return Array.from({ length: n }, () => toutes[Math.floor(Math.random() * toutes.length)]);
       }
       function suivant() {
         if (!file.length) return bilan();

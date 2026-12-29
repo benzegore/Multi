@@ -35,7 +35,21 @@ Une connexion internet reste nécessaire pour jouer. Les mises à jour du dépô
 Toute personne ayant l'adresse de la page peut rejoindre un salon si elle connaît son code.
 Ne pas y échanger d'informations personnelles.
 
+## Écran et son
+`veille.js` garde l'écran allumé depuis l'entrée dans une salle (tous les jeux).
+Le son des jeux sort à 70 % de son maximum (`VOLUME` dans `dessins.js`). Une page web ne peut régler
+ni le volume ni la luminosité du téléphone.
+
 ## Ajouter un jeu
-Créer `nom.js` qui définit `GAMES.nom = { name, consigne, creer(api) }` (voir `rush.js` et `memory.js`),
+Créer `nom.js` qui définit `GAMES.nom = { name, consigne, regles, creer(api) }`. Pour un jeu arbitré par l'hôte,
+le plus simple est de partir de `socle.js` (mode d'emploi en haut du fichier) et de `chrono.js`,
 puis l'ajouter dans `index.html` avant `app.js` et dans la liste `FICHIERS` de `sw.js`.
-Ses réglages se mettent dans la salle (`index.html`) avec `data-jeu="nom"`, et partent dans le message `depart` (`app.js`).
+- `consigne` : une phrase, affichée dans la salle.
+- `regles` : 3 ou 4 phrases courtes, affichées à tous avant chaque partie. Tableau de textes, ou fonction
+  `({ duree, zones, manches }) => [textes]` si elles dépendent des réglages.
+- `partage: true` : téléphones posés et partagés ; sinon chacun garde le sien.
+- `plateau: true` : le jeu s'affiche dans `#plateau` (plein écran) au lieu des deux moitiés.
+- `min` : nombre minimal de joueurs.
+- `reglages: { manches: 5 }` : réglages montrés à l'hôte (`duree`, `zones`, `manches`) et leur valeur de départ.
+  Ils arrivent dans `api.duree`, `api.zones`, `api.manches`.
+- Tout ce qui est propre au jeu dans `style.css` se préfixe par `[data-mode=nom]`.

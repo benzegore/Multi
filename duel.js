@@ -24,7 +24,14 @@
   GAMES.duel = {
     name: "Duel",
     min: 2,
+    partage: true,
     consigne: "À ton duel, touche ta couleur dès qu'elle s'allume.",
+    regles: [
+      "Deux joueurs s'affrontent. Leurs deux couleurs s'allument en même temps, sans prévenir.",
+      "Le premier qui touche sa couleur gagne la manche. Si tu touches celle de l'autre, elle compte pour lui.",
+      "Il faut 2 manches pour gagner le duel. Le perdant est éliminé.",
+      "On continue jusqu'à la finale."
+    ],
     type,
     creer({ hote, moi, joueurs, styles, diffuser, ecran, presents }) {
       const cases = [...document.querySelectorAll(".moitie")];
@@ -244,7 +251,7 @@
       $("qui").innerHTML = $("phase").textContent = $("temps").textContent = "";
       return {
         demarrer(_, debut) {
-          surveiller(debut);
+          if (!vu) surveiller(debut);
           if (!hote) return;
           vivants = joueurs.map(j => j.id);
           lancerTour();

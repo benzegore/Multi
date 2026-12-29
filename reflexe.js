@@ -24,6 +24,13 @@
 
   GAMES.reflexe = {
     name: "Réflexe",
+    reglages: { manches: 3 },
+    regles: [
+      "Attends que ton symbole apparaisse sur ton écran.",
+      "Appuie le plus vite possible dès que tu le vois.",
+      "Le premier marque le plus de points, le dernier zéro.",
+      "Appuyer trop tôt, ou ne pas appuyer en 5 secondes : −2 points."
+    ],
     consigne: "Garde ton téléphone en main. Appuie dès que ton symbole apparaît, pas avant !",
     compter,
     creer({ hote, moi, joueurs, styles, diffuser, ecran, manches }) {
@@ -167,7 +174,7 @@
       afficher("info", "<h2>Prêt ?</h2>");
       return {
         demarrer(_, debut) {
-          surveiller(debut + 8000);
+          if (!manche) surveiller(debut + 8000);
           if (hote) lancer();
         },
         recevoir(m) {

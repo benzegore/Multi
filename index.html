@@ -93,14 +93,24 @@
     <div id="hote" hidden>
       <div class="reglages">
         <label class="champ">Jeu <select id="mode"></select></label>
-        <label class="champ" data-jeu="rush">Durée (s) <input id="duree" type="number" inputmode="numeric" min="10" max="300" value="30"></label>
-        <label class="champ" data-jeu="memory" hidden>Départ <select id="zones"><option value="3">3 zones</option><option value="4">4 zones</option><option value="5">5 zones</option></select></label>
-        <label class="champ" data-jeu="reflexe" hidden>Manches <input id="manches" type="number" inputmode="numeric" min="3" max="20" value="3"></label>
+        <label class="champ" data-reglage="duree">Durée (s) <input id="duree" type="number" inputmode="numeric" min="10" max="300" value="30"></label>
+        <label class="champ" data-reglage="zones" hidden>Départ <select id="zones"><option value="3">3 zones</option><option value="4">4 zones</option><option value="5">5 zones</option></select></label>
+        <label class="champ" data-reglage="manches" hidden>Manches <input id="manches" type="number" inputmode="numeric" min="3" max="20" value="3"></label>
       </div>
       <button class="btn prim" id="lancer">Lancer la partie</button>
     </div>
     <p class="etat" role="status"></p>
   </div>
+</section>
+
+<section class="ecran" id="regles" hidden>
+  <div class="haut"><button class="mini" id="renoncerregles">Retour</button><button class="mini son">Son coupé</button></div>
+  <h2 id="titreregles"></h2>
+  <p id="postes"></p>
+  <ol class="carte" id="listeregles"></ol>
+  <p id="prets" role="status"></p>
+  <button class="btn prim" id="pret">J'ai compris</button>
+  <button class="btn sec" id="forcer" hidden>Lancer sans attendre</button>
 </section>
 
 <section class="ecran" id="jeu" hidden>
@@ -109,6 +119,7 @@
   <div class="moitie"></div>
   <div id="annonce" role="status" hidden></div>
   <div id="reflexe"></div>
+  <div id="plateau"></div>
 </section>
 
 <section class="ecran" id="fin" hidden>
@@ -126,10 +137,17 @@
 <script src="dessins.js"></script>
 <script src="scanner.js"></script>
 <script src="horloge.js"></script>
+<script src="veille.js"></script>
+<script src="socle.js"></script>
 <script src="rush.js"></script>
 <script src="memory.js"></script>
 <script src="reflexe.js"></script>
 <script src="duel.js"></script>
+<script src="bombe.js"></script>
+<script src="intrus.js"></script>
+<script src="chrono.js"></script>
+<script src="territoire.js"></script>
+<script src="imposteur.js"></script>
 <script src="app.js"></script>
 <script src="installer.js"></script>
 </body>

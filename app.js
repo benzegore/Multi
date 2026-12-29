@@ -7,11 +7,23 @@ const STYLES = [["#e8192c","★"],["#1e88ff","❄"],["#ff1493","✿"],["#ff8c00"
 const moi = Math.random().toString(36).slice(2, 10);
 let canal, pseudo = "", hote = false, joueurs = [], enCours = false, jeu, mode = "rush";
 
-for (const [id, g] of Object.entries(GAMES)) $("mode").add(new Option(g.name, id));
+// règles affichées avant la partie : { id, duree, zones, manches }, ou null ; prets : ceux qui ont touché « J'ai compris »
+let regles = null, prets = new Set(), entre = false, dernierDepart, annonce = 0, reglesFinies = 0;
+
+for (const [titre, partage] of [["Téléphones posés sur la table", true], ["Chacun son téléphone", false]]) {
+  const groupe = document.createElement("optgroup");
+  groupe.label = titre;
+  for (const [id, g] of Object.entries(GAMES)) if (!!g.partage === partage) groupe.append(new Option(g.name, id));
+  $("mode").append(groupe);
+}
 $("mode").value = mode;   // le navigateur peut avoir gardé l'ancien choix
 $("mode").onchange = () => {
-  // chaque réglage indique son jeu dans data-jeu (index.html)
-  document.querySelectorAll("[data-jeu]").forEach(e => { e.hidden = e.dataset.jeu !== $("mode").value; });
+  // un jeu déclare les réglages dont il se sert, avec leur valeur de départ : reglages: { manches: 3 }
+  const choisis = GAMES[$("mode").value].reglages || {};
+  document.querySelectorAll("[data-reglage]").forEach(e => {
+    e.hidden = !(e.dataset.reglage in choisis);
+    if (!e.hidden) $(e.dataset.reglage).value = choisis[e.dataset.reglage];
+  });
   etat("");
   majJoueurs();           // les autres téléphones affichent la règle du jeu choisi
 };
@@ -39,6 +51,7 @@ function demanderPseudo(code) {
     if (!pseudo) { $("pseudo").value = ""; return void $("formpseudo").reportValidity(); }
     try { localStorage.setItem("rush-pseudo", pseudo); } catch {}
     ecran("accueil");
+    VEILLE.activer();     // ici, pendant la touche : certains téléphones l'exigent
     connecter(code);
   };
 }
@@ -61,7 +74,7 @@ function scanner() {
 }
 
 function ecran(nom) {
-  for (const e of ["accueil", "partage", "installation", "scan", "entree", "salle", "jeu", "fin"]) $(e).hidden = e !== nom;
+  for (const e of ["accueil", "partage", "installation", "scan", "entree", "salle", "regles", "jeu", "fin"]) $(e).hidden = e !== nom;
   scrollTo(0, 0);
 }
 function etat(texte) { document.querySelectorAll(".etat").forEach(e => { e.textContent = texte; }); }
@@ -82,7 +95,7 @@ function afficherAttente() {
   const j = monStyle();
   $("badge").innerHTML = j ? DESSINS.badge(j.c) : "";
   $("nom").textContent = j ? DESSINS.nom(j) : "En attente…";
-  SONS.besoin(!!GAMES[mode].son);
+  SONS.besoin(true);
   $("consigne").textContent = j ? GAMES[mode].consigne : "Tu joueras dès que l'hôte te donne une place.";
   $("info").textContent = joueurs.length + (joueurs.length > 1 ? " joueurs dans la salle" : " joueur dans la salle");
   // ne recrée que les nouveaux badges, pour n'animer que les arrivées
@@ -100,16 +113,21 @@ function afficherAttente() {
 
 function recevoir(m) {
   if (HORLOGE.recevoir(m)) return;
-  if (m.type === "joueurs") { joueurs = m.liste; mode = m.mode; afficherAttente(); }
+  if (m.type === "joueurs") { if (m.v < annonce) return; annonce = m.v; joueurs = m.liste; mode = m.mode; afficherAttente(); suivreRegles(m); }
+  else if (m.type === "pret") { if (regles?.id === m.r) { prets.add(m.id); afficherPrets(); } }
   else if (m.type === "depart") {
-    if (!monStyle()) return;
+    if (m.a === dernierDepart || !m.joueurs.some(j => j.id === moi)) return;   // envoyé plusieurs fois
+    dernierDepart = m.a;
     enCours = true;
+    regles = null;
+    reglesFinies = m.r;
     ecran("jeu");
     $("jeu").dataset.mode = m.mode;
+    $("jeu").classList.toggle("plein", !!GAMES[m.mode].plateau);
     $("temps").textContent = m.mode === "rush" ? m.duree : "";
-    jeu = GAMES[m.mode].creer({ hote, moi, joueurs: m.joueurs, styles: STYLES, diffuser, ecran, zones: m.zones, manches: m.manches,
+    jeu = GAMES[m.mode].creer({ hote, moi, joueurs: m.joueurs, styles: STYLES, diffuser, ecran, zones: m.zones, manches: m.manches, duree: m.duree,
       presents: () => Object.keys(canal.presenceState()) });
-    navigator.wakeLock?.request("screen").catch(() => {});
+    VEILLE.activer();
     // tous les téléphones suivent la même horloge, quel que soit leur retard réseau
     HORLOGE.secours(m.h);
     const debut = m.a + 3000;
@@ -141,7 +159,70 @@ function majJoueurs() {
     const c = STYLES.findIndex((_, i) => !liste.some(j => j.c === i));
     liste.push({ id, c, nom: etats[id][0]?.nom });
   }
-  diffuser({ type: "joueurs", liste, mode: $("mode").value });
+  diffuser({ type: "joueurs", liste, mode: $("mode").value, regles, prets: [...prets], v: HORLOGE.heure() });
+}
+// renvoyé une fois, au cas où le message se perde
+function majRegles() { majJoueurs(); setTimeout(majJoueurs, 500); }
+
+// ---- règles du jeu, affichées à tous avant chaque partie ----
+// L'état des règles voyage avec la liste des joueurs : un téléphone qui arrive en retard les voit aussi.
+function suivreRegles(m) {
+  if (m.regles && m.regles.id <= reglesFinies) return;   // la partie a déjà démarré : message en retard
+  if (m.regles && monStyle()) {
+    if (regles?.id !== m.regles.id || $("regles").hidden) montrerRegles(m.regles);
+    m.prets.forEach(id => prets.add(id));
+    afficherPrets();
+  } else if (!$("regles").hidden) {      // l'hôte est revenu à la salle
+    regles = null;
+    ecran("salle");
+  }
+}
+function montrerRegles(r) {
+  if (regles?.id !== r.id) prets = new Set();
+  regles = r;
+  enCours = false;
+  const g = GAMES[mode], liste = g.regles || [g.consigne];
+  $("titreregles").textContent = g.name;
+  $("postes").textContent = g.partage ? "Posez tous les téléphones sur la table." : "Chacun garde son téléphone en main.";
+  $("listeregles").replaceChildren(...(typeof liste === "function" ? liste(r) : liste).map(texte => {
+    const li = document.createElement("li"), p = document.createElement("p");
+    p.textContent = texte;
+    li.append(p);
+    return li;
+  }));
+  $("forcer").hidden = !hote;
+  $("renoncerregles").textContent = hote ? "Retour" : "Quitter";
+  $("pret").disabled = false;
+  $("pret").textContent = "J'ai compris";
+  ecran("regles");
+}
+function afficherPrets() {
+  const n = joueurs.filter(j => prets.has(j.id)).length;
+  $("prets").textContent = `${n} / ${joueurs.length} ${n > 1 ? "prêts" : "prêt"}`;
+  if (hote && regles && !enCours && n === joueurs.length) partir();
+}
+$("pret").onclick = () => {
+  const r = regles.id;
+  $("pret").disabled = true;
+  $("pret").textContent = "On attend les autres…";
+  diffuser({ type: "pret", id: moi, r });
+  // renvoyé une fois, au cas où le message se perde
+  setTimeout(() => { if (regles?.id === r) diffuser({ type: "pret", id: moi, r }); }, 1500);
+};
+$("forcer").onclick = () => partir();
+$("renoncerregles").onclick = () => {
+  if (!hote) return location.replace(location.pathname);
+  regles = null;
+  ecran("salle");
+  majRegles();
+};
+// départ un peu dans le futur, le temps que le message arrive partout ; envoyé trois fois, au cas où il se perde
+function partir() {
+  if (!regles || enCours) return;
+  const h = HORLOGE.heure(), { duree, zones, manches } = regles;
+  const depart = { type: "depart", r: regles.id, mode, duree, zones, manches, joueurs, h, a: h + 1000 };
+  diffuser(depart);
+  for (const d of [200, 450]) setTimeout(envoyer, d, { ...depart, h: h + d });
 }
 
 function connecter(code) {
@@ -158,8 +239,9 @@ function connecter(code) {
         await canal.track({ moi, nom: pseudo });
         HORLOGE.demarrer({ envoyer, moi, hote });
         etat("");
-        if ($("accueil").hidden) return;   // reconnexion : garder l'écran en cours
-        ecran("salle");
+        if (entre) return;   // reconnexion : garder l'écran en cours
+        entre = true;
+        if (!regles) ecran("salle");
         afficherAttente();
         $("codesalle").textContent = code;
         if (hote) {
@@ -181,9 +263,9 @@ $("lancer").onclick = () => {
   etat("");
   const duree = Math.min(300, Math.max(10, Number($("duree").value) || 30));
   const manches = Math.min(20, Math.max(3, Math.round(Number($("manches").value)) || 3));
-  // départ un peu dans le futur, le temps que le message arrive partout
-  const h = HORLOGE.heure();
-  diffuser({ type: "depart", mode: $("mode").value, duree, zones: Number($("zones").value), manches, joueurs, h, a: h + 800 });
+  regles = { id: Date.now(), duree, zones: Number($("zones").value), manches };
+  prets = new Set();
+  majRegles();            // affiche les règles sur tous les téléphones
 };
 $("retour").onclick = () => window.retourSalle();
 $("quitter").onclick = () => location.replace(location.pathname);

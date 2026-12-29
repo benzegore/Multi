@@ -50,6 +50,7 @@ window.DESSINS = {
 };
 
 window.SONS = (() => {
+  const VOLUME = .7;   // 70 % du maximum du jeu ; une page web ne peut pas régler le volume du téléphone
   let choix = null, voulu = false, audio;   // choix : réglage de la personne ; voulu : le jeu a besoin du son
   try { choix = localStorage.getItem("rush-son"); } catch {}
   const actif = () => choix ? choix === "oui" : voulu;
@@ -78,7 +79,7 @@ window.SONS = (() => {
       const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + i * .07;
       o.type = forme;
       o.frequency.value = frequence;
-      g.gain.setValueAtTime(volume, t);
+      g.gain.setValueAtTime(volume * VOLUME, t);
       g.gain.exponentialRampToValueAtTime(.001, t + duree);
       o.connect(g).connect(audio.destination);
       o.start(t);
@@ -92,8 +93,8 @@ window.SONS = (() => {
     const demande = performance.now();
     audio.resume().then(() => { if (performance.now() - demande < 300) emettre(...son); }).catch(() => {});
   }
-  const jouer = (...frequences) => lancer(frequences, "sawtooth", .08, .14);
-  const note = frequence => lancer([frequence], "triangle", .35, .6);
+  const jouer = (...frequences) => lancer(frequences, "sawtooth", .4, .14);
+  const note = frequence => lancer([frequence], "triangle", 1, .6);
   // sans réglage de la personne, le son suit le besoin du jeu choisi
   function besoin(oui) {
     voulu = oui;
