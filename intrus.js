@@ -1,14 +1,15 @@
-// L'Intrus : toutes les zones de tous les téléphones montrent le même dessin, sauf une.
-// Téléphones posés et partagés : on ne sait pas qui touche, donc le téléphone touché le demande.
+// L'Intrus : chacun son téléphone. Tous affichent la même grille de dessins identiques, sauf un.
+// Le premier qui touche l'intrus sur son écran marque le point. Chaque téléphone mesure son temps
+// depuis l'apparition de sa grille : le réseau ne change pas le vainqueur.
 (() => {
   const PAUSE = [1500, 3500];    // écran d'attente avant l'apparition
   const LIMITE = 25000;          // personne n'a trouvé
-  const TRI = 300;               // attente d'une touche plus ancienne venant d'un autre téléphone
-  const QUI = 15000;             // temps pour dire qui a touché
-  const POINTS = 3500, VIDES = 3;
+  const TRI = 700;               // attente d'un joueur plus rapide dont la réponse est encore en route
+  const BLOCAGE = 1500;          // après une erreur, l'écran ne répond plus pendant BLOCAGE ms
+  const POINTS = 4500, VIDES = 3;
 
-  // Différences de plus en plus petites. Jamais la taille ni l'inclinaison : les téléphones
-  // n'ont pas tous la même taille d'écran et ne sont pas posés dans le même sens.
+  // Différences de plus en plus petites, dans une grille de plus en plus grande [colonnes, lignes].
+  const GRILLES = [[2, 3], [3, 3], [3, 4], [3, 4], [3, 5], [3, 5], [3, 5], [4, 5]];
   const autre = (n, x) => (x + 1 + Math.floor(Math.random() * (n - 1))) % n;
   const NIVEAUX = [
     b => ({ s: autre(16, b.s) }),
@@ -24,7 +25,7 @@
     const rang = Math.min(NIVEAUX.length - 1, Math.floor((manche - 1) * NIVEAUX.length / manches));
     const base = { s: Math.floor(Math.random() * 16), c: Math.floor(Math.random() * 8), points: rang === 6 ? 7 + Math.floor(Math.random() * 3) : 4 + Math.floor(Math.random() * 4) };
     if (rang === 7) base.points = 12;
-    return { base, intrus: { ...base, ...NIVEAUX[rang](base) } };
+    return { base, grille: GRILLES[rang], intrus: { ...base, ...NIVEAUX[rang](base) } };
   }
   function carte({ s, c, points, trou, jaune, manque }) {
     const ronds = Array.from({ length: points }, (_, i) => {
@@ -39,58 +40,70 @@
   GAMES.intrus = {
     name: "L'Intrus",
     plateau: true,
-    partage: true,
     min: 2,
     reglages: { manches: 8 },
-    consigne: "Un seul dessin est différent des autres. Sois le premier à le toucher !",
+    consigne: "Garde ton téléphone en main. Sois le premier à toucher le dessin différent !",
     regles: [
-      "Toutes les zones montrent le même dessin, sauf une : l'intrus.",
-      "Cherche-le sur tous les téléphones et touche-le en premier : +1 point.",
-      "Si tu touches un mauvais dessin : −1 point.",
-      "Le téléphone touché demande qui l'a touché. La différence devient de plus en plus petite."
+      "Tous les téléphones affichent les mêmes dessins. Un seul est différent : l'intrus.",
+      "Il n'est pas à la même place chez les autres. Inutile de regarder leur écran !",
+      "Le premier qui touche l'intrus sur son écran gagne 1 point.",
+      "Si tu touches un mauvais dessin : −1 point. La différence devient de plus en plus petite."
     ],
     tirer, carte,
     creer(api) {
       const s = SOCLE(api), manches = api.manches;
-      let ouverte = null;                // manche en cours sur ce téléphone, tant qu'on peut toucher
+      // manche en cours sur ce téléphone ; essai = { v, fautes, ms } : état complet, donc un message perdu est rattrapé
+      let ouverte = null, essai, apparu = 0, bloque = 0;
 
-      const deux = f => `<div class="tuile">${f(0)}</div><div class="tuile">${f(1)}</div>`;
-      function toucher(m, i, e) {
-        if (ouverte !== m) return;
-        ouverte = null;
-        const bon = m.tel === s.moi && m.i === i, tuile = s.zone.querySelectorAll(".tuile")[i];
-        if (bon) DESSINS.scintiller(tuile, 0); else tuile.classList.add("rate");
+      function toucher(m, el, bon, e) {
+        const t = s.contact(e);
+        if (ouverte !== m || t < bloque) return;
         navigator.vibrate?.(40);
-        SONS.jouer(660);
-        s.repondre({ type: "touche", n: m.n, i, h: HORLOGE.heure() - (performance.now() - s.contact(e)) }, [80, 180, 1500]);
+        essai.v++;
+        if (bon) {
+          ouverte = null;
+          essai.ms = Math.round(t - apparu);
+          DESSINS.scintiller(el, s.couleur(s.moi));
+          el.classList.add("trouve");
+          SONS.jouer(660);
+        } else {
+          essai.fautes++;
+          bloque = t + BLOCAGE;
+          el.classList.add("rate");
+          s.zone.classList.add("bloquee");
+          s.apres(BLOCAGE, () => { s.zone.classList.remove("bloquee"); el.classList.remove("rate"); });
+          SONS.jouer(220, 165);
+        }
+        s.repondre({ type: "essai", n: m.n, ...essai }, [120, 1200]);
       }
 
       // ---- arbitrage, chez l'hôte ----
       const scores = Object.fromEntries(s.ids.map(id => [id, 0]));
-      let manche = 0, vides = 0, tirage, touches = null, question = null, limite;
+      let manche = 0, vides = 0, tirage, essais = null, limite, tri;
       function lancer() {
         if (manche === manches) return void s.dire({ type: "fin", scores });
         manche++;
-        touches = [];
+        essais = {};
+        tri = null;
         const pause = PAUSE[0] + Math.random() * (PAUSE[1] - PAUSE[0]), debut = HORLOGE.heure() + 500 + pause;
-        tirage = { n: manche, tel: s.auHasard(s.presents()), i: Math.random() < .5 ? 0 : 1, ...tirer(manche, manches) };
+        tirage = { n: manche, ...tirer(manche, manches) };
         s.dire({ type: "manche", ...tirage, debut }, pause + LIMITE + 1000);
-        limite = s.arbitre(debut + LIMITE + 1000, () => { touches = null; vides++; compter(null, 0); });
+        limite = s.arbitre(debut + LIMITE + 1000, juger);
       }
       function juger() {
         clearTimeout(limite);
-        vides = 0;
-        const t = touches.sort((a, b) => a.h - b.h)[0], bon = t.id === tirage.tel && t.i === tirage.i;
-        touches = null;
-        question = { bon, tel: t.id };
-        limite = s.arbitre(s.dire({ type: "qui", ...tirage, bon, touche: t.id, j: t.i }, QUI), () => compter(null, 0));
-      }
-      function compter(id, pts) {
-        clearTimeout(limite);
-        question = null;
+        clearTimeout(tri);
+        vides = Object.keys(essais).length ? 0 : vides + 1;
         if (vides === VIDES) return void s.dire({ type: "arret" });
-        if (id) scores[id] += pts;
-        s.arbitre(s.dire({ type: "points", ...tirage, qui: id, pts, scores: { ...scores } }, id ? POINTS : POINTS + 1500), lancer);
+        const temps = Object.values(essais).map(e => e.ms).filter(ms => ms !== undefined), record = Math.min(...temps);
+        const lignes = s.ids.map(id => {
+          const { ms, fautes = 0 } = essais[id] || {}, gagne = ms !== undefined && ms === record;   // ex æquo : un point chacun
+          const gain = (gagne ? 1 : 0) - fautes;
+          scores[id] += gain;
+          return { id, ms, fautes, gagne, gain };
+        });
+        essais = null;
+        s.arbitre(s.dire({ type: "points", ...tirage, lignes, scores: { ...scores } }, POINTS), lancer);
       }
 
       return s.jeu({
@@ -99,45 +112,36 @@
           manche(m) {
             ouverte = null;
             s.afficher("info", `<p>Manche ${m.n} / ${manches}</p><h2>Cherche l'intrus…</h2>`);
-            s.plan(m.debut, () => {
-              s.afficher("grille", deux(i => carte(m.tel === s.moi && m.i === i ? m.intrus : m.base)));
+            const [colonnes, rangees] = m.grille, total = colonnes * rangees;
+            const place = Math.floor(Math.random() * total);     // tirée sur chaque téléphone : copier sur le voisin ne sert à rien
+            s.plan(m.debut, () => requestAnimationFrame(() => {
+              s.afficher("cartes", Array.from({ length: total }, (_, i) => `<div class="carton-intrus">${carte(i === place ? m.intrus : m.base)}</div>`).join(""));
+              s.zone.style.setProperty("--colonnes", colonnes);
+              s.zone.style.setProperty("--rangees", rangees);
+              essai = { v: 0, fautes: 0 };
+              bloque = 0;
+              apparu = performance.now();
               ouverte = m;
-              s.zone.querySelectorAll(".tuile").forEach((el, i) => { el.onpointerdown = e => { e.preventDefault(); toucher(m, i, e); }; });
-            });
-          },
-          qui(m) {
-            ouverte = null;
-            if (m.touche !== s.moi) {
-              return s.afficher("info", `<h2>${m.bon ? "Trouvé !" : "Raté !"}</h2><p>Dis qui a touché, sur le téléphone de</p><div class="porteur">${s.badge(m.touche)}</div><h3>${s.nom(m.touche)}</h3>`);
-            }
-            s.afficher("choix", `<h2>${m.bon ? "Trouvé !" : "Raté !"}</h2><p>Qui a touché ici ? (${m.bon ? "+1" : "−1"})</p><div class="cases${s.ids.length > 8 ? " dense" : ""}">` +
-              s.joueurs.map(j => `<button data-id="${j.id}">${DESSINS.badge(j.c)}<span>${DESSINS.nomHtml(j)}</span></button>`).join("") + `</div><button class="btn sec">Personne</button>`);
-            // le doigt qui vient de toucher la zone ne doit pas répondre par accident
-            s.apres(400, () => s.zone.querySelectorAll("button").forEach(b => {
-              b.onclick = () => {
-                s.zone.querySelectorAll("button").forEach(x => { x.disabled = true; });
-                b.classList.add("choisi");
-                s.repondre({ type: "auteur", n: m.n, qui: b.dataset.id || null });
-              };
+              [...s.zone.children].forEach((el, i) => { el.onpointerdown = e => { e.preventDefault(); toucher(m, el, i === place, e); }; });
             }));
           },
           points(m) {
             ouverte = null;
-            const lignes = s.parPoints(m.scores)[1].map(l => ({ id: l.id, total: l.pts, gain: l.id === m.qui ? m.pts > 0 ? "+1" : "−1" : "" }));
-            s.afficher("liste", `<h2>${m.qui ? s.nom(m.qui) + (m.pts > 0 ? " marque !" : " perd un point") : "Pas de point"}</h2>` +
-              `<div class="solution"><div>${carte(m.base)}Les autres</div><div>${carte(m.intrus)}L'intrus</div></div>` + s.tableau(lignes));
-            SONS.jouer(...(m.pts > 0 ? [523, 659] : [220, 165]));
+            const gagnants = m.lignes.filter(l => l.gagne), de = Object.fromEntries(m.lignes.map(l => [l.id, l]));
+            const titre = !gagnants.length ? "Personne n'a trouvé" : gagnants.length > 1 ? "Ex æquo !" : s.nom(gagnants[0].id) + " marque !";
+            const info = l => [l.ms === undefined ? "" : s.virgule(l.ms) + " s", l.fautes ? l.fautes + (l.fautes > 1 ? " erreurs" : " erreur") : ""].filter(Boolean).join(", ");
+            s.afficher("liste", `<h2>${titre}</h2><div class="solution"><div>${carte(m.base)}Les autres</div><div>${carte(m.intrus)}L'intrus</div></div>` +
+              s.tableau(s.parPoints(m.scores)[1].map(({ id, pts }) => ({ id, total: String(pts).replace("-", "−"), info: info(de[id]),
+                gain: de[id].gain ? (de[id].gain > 0 ? "+" : "−") + Math.abs(de[id].gain) : "" }))));
+            SONS.jouer(...(gagnants.length ? [523, 659] : [220, 165]));
           },
-          fin(m) { s.fin(...s.parPoints(m.scores)); }
+          fin(m) { const [titre, lignes] = s.parPoints(m.scores); s.fin(titre, lignes.map(l => ({ ...l, pts: String(l.pts).replace("-", "−") }))); }
         },
         autres(m) {
-          if (!s.hote || m.n !== manche) return;
-          if (m.type === "touche" && touches && !touches.some(t => t.id === m.id)) {
-            touches.push(m);
-            if (touches.length === 1) s.arbitre(HORLOGE.heure() + TRI, juger);
-          } else if (m.type === "auteur" && question?.tel === m.id) {
-            compter(m.qui in scores ? m.qui : null, m.qui ? question.bon ? 1 : -1 : 0);
-          }
+          if (m.type !== "essai" || !s.hote || !essais || m.n !== manche || !(m.id in scores)) return;
+          if ((essais[m.id]?.v || 0) >= m.v) return;            // doublon ou message en retard
+          essais[m.id] = { v: m.v, fautes: m.fautes, ms: m.ms };
+          if (m.ms !== undefined && !tri) tri = s.arbitre(HORLOGE.heure() + TRI, juger);
         }
       });
     }

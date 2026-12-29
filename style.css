@@ -289,14 +289,28 @@ h2{font-size:40px;line-height:1}#info{background:#ffd60a;border:3px solid #111;w
 @media(orientation:landscape) and (max-height:600px){#regles{max-width:none;gap:6px;padding-block:8px}#regles h2{font-size:32px;margin-top:-44px}#listeregles{grid-template-columns:1fr 1fr;padding:8px}#listeregles li{font-size:15px;line-height:1.2;grid-template-columns:32px minmax(0,1fr)}#listeregles li::before{height:32px;font-size:20px}#prets{font-size:20px!important}#regles .btn{max-width:26rem;align-self:center;min-height:42px;padding:4px 18px;font-size:22px}#regles .haut{position:relative;z-index:1}}
 #plateau.grille{align-items:stretch;justify-content:stretch}
 
-/* La Taupe : un trou par zone, dans l'herbe */
-[data-mode=taupe] .moitie{background:#7bd36b radial-gradient(#5dbb4c 26%,#0000 28%) 0 0/16px 16px}
-.trou{width:min(92%,46dvh);aspect-ratio:1;max-height:96%;pointer-events:none}.trou svg{width:100%;height:100%}
-.trou .bete{animation:sortir .16s cubic-bezier(.3,1.5,.5,1)}@keyframes sortir{from{transform:translateY(85px)}}
-.trou .fermes,.assommee .ouverts{display:none}.assommee .fermes{display:block}
-.trou.rentre .bete{transform:translateY(85px);transition:transform .15s ease-in}
-.trou.assommee .bete{animation:assommer .32s ease-in forwards}@keyframes assommer{0%{transform:translateY(8px)}45%{transform:translateY(12px)}100%{transform:translateY(90px)}}
-[data-mode=taupe] .contour{box-shadow:inset 0 0 0 4px #111,inset 0 0 0 12px #ffd60a,inset 0 0 40px 18px #ffd60a}
+/* La Taupe : forêt en images 3D, une équipe à la fois (--equipe) */
+[data-mode=taupe]{--equipe:#e8192c}[data-mode=taupe][data-equipe="1"]{--equipe:#1e88ff}
+#jeu[data-mode=taupe]{background:var(--equipe)}
+[data-mode=taupe] .moitie{background:#3c3a1c;container-type:size;border-radius:14px}
+/* carré qui couvre la zone : le trou et la bête restent alignés quel que soit l'écran */
+.foret{--t:max(100cqw,100cqh);position:absolute;width:var(--t);height:var(--t);left:calc((100cqw - var(--t))/2);top:calc((100cqh - var(--t))*.38);background:center/100% 100%;pointer-events:none}
+.foret.f1{background-image:url(taupe-foret1.webp)}.foret.f2{background-image:url(taupe-foret2.webp)}
+.foret canvas{position:absolute;left:14%;top:8%;width:72%;height:72%}
+[data-mode=taupe] .hud{background:var(--equipe);color:#fff;transform:none;gap:6px 18px;font:400 27px/1.1 Bangers,Impact,sans-serif;min-height:58px;padding:4px 10px}
+[data-mode=taupe] #qui{display:block;white-space:nowrap}[data-mode=taupe] #qui b{font-weight:400}[data-mode=taupe] #phase{display:block;order:3}[data-mode=taupe] #phase:empty{display:none}
+[data-mode=taupe] #temps{background:#fff;color:#111;border:3px solid #111;padding:2px 10px;font-size:38px}
+[data-mode=taupe] .contour{border-radius:14px;box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 13px var(--c),inset 0 0 44px 20px var(--c)}
+[data-mode=taupe] #annonce{background:var(--c) radial-gradient(#0002 26%,#0000 28%) 0 0/16px 16px;gap:10px}
+[data-mode=taupe] #annonce h2{color:#fff;-webkit-text-stroke:9px #111;paint-order:stroke fill}
+[data-mode=taupe] #annonce p{background:#fff;color:#111;border:3px solid #111;padding:2px 12px}
+[data-mode=taupe] #annonce .portrait{width:min(66vmin,38dvh)}
+.dans{font:400 72px/1 Bangers,Impact,sans-serif;color:#fff;-webkit-text-stroke:12px #111;paint-order:stroke fill}
+.portrait{display:block;width:100%;height:auto;border:5px solid #111;border-radius:14px}
+#classement .equipe{display:flex;grid-column:1/-1!important;align-items:center;justify-content:center;gap:14px;min-height:150px}
+#classement .equipe .perso{margin:0;width:128px}#classement .equipe .nom{font-size:22px}
+.detail{display:block;color:#fff;font-size:17px;line-height:1.25;text-shadow:0 1px 2px #000,0 0 3px #000}
+@media(orientation:landscape) and (max-height:600px){[data-mode=taupe] .hud{width:120px}[data-mode=taupe] #annonce{gap:4px}[data-mode=taupe] #annonce h2{font-size:40px}[data-mode=taupe] #annonce p{font-size:17px}.dans{font-size:44px}}
 
 /* Le Coffre-fort : deux touches en métal, l'indice au milieu */
 [data-mode=coffre] .moitie{background:#7d8a99 linear-gradient(160deg,#fff6,#0000 45%);border:6px solid #2a2f36}
@@ -335,3 +349,15 @@ h2{font-size:40px;line-height:1}#info{background:#ffd60a;border:3px solid #111;w
 .piege.araignee svg{position:absolute;left:calc(var(--x) - 70px);top:calc(var(--y) - 240px);width:140px;animation:descendre 1.1s cubic-bezier(.3,1.4,.5,1)}@keyframes descendre{from{transform:translateY(-120vh)}}
 .piege.leurre b{position:absolute;left:var(--fx);top:var(--fy);transform:translate(-50%,-50%);width:150px;height:150px;border-radius:50%;border:7px solid #111;background:#ff1493;display:grid;place-items:center;font-size:58px}
 #sangfroid .message.haut{justify-content:flex-start;margin:0}#sangfroid .message.haut h2{font-size:44px}
+/* phrase piège : bulle de bande dessinée signée d'un autre joueur, dans la moitié où le rond n'est pas */
+.piege.phrase{inset:64px 12px auto;height:calc(50% - 64px - 13vmin);flex-direction:row;gap:12px}.piege.phrase.bas{inset:auto 12px 16px;height:calc(50% - 16px - 13vmin)}
+.piege.phrase svg{flex:none;width:min(20vmin,84px);animation:boumin .25s cubic-bezier(.3,1.9,.5,1)}
+.piege.phrase p{background:#fff;border:5px solid #111;border-radius:22px;box-shadow:5px 5px 0 #111;padding:12px 16px;font-size:clamp(21px,6.4vmin,32px);line-height:1.15;overflow-wrap:anywhere;animation:boumin .25s cubic-bezier(.3,1.9,.5,1)}
+/* L'Intrus : la même grille sur chaque téléphone, l'intrus à une place différente */
+#plateau.cartes{display:grid!important;grid-template:repeat(var(--rangees),minmax(0,1fr))/repeat(var(--colonnes),minmax(0,1fr));align-items:stretch;justify-content:stretch;gap:6px;padding:0;background:#111}
+.carton-intrus{position:relative;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;overflow:hidden;background:#fff;cursor:pointer}
+.carton-intrus>svg{width:92%;height:92%;pointer-events:none}
+.carton-intrus.rate{background:#e3202b}.carton-intrus.trouve{background:#ffd60a}
+#plateau.bloquee .carton-intrus:not(.rate){opacity:.35}
+.carton-intrus .contour{box-shadow:inset 0 0 0 4px #111,inset 0 0 0 10px var(--c)}
+@media(orientation:landscape) and (max-height:600px){#plateau.cartes{grid-template:repeat(var(--colonnes),minmax(0,1fr))/repeat(var(--rangees),minmax(0,1fr))}}

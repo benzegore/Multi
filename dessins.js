@@ -95,6 +95,43 @@ window.SONS = (() => {
   }
   const jouer = (...frequences) => lancer(frequences, "sawtooth", .4, .14);
   const note = frequence => lancer([frequence], "triangle", 1, .6);
+  // petite scène sonore : liste de { f, vers, t, d, forme, v } ; f : fréquence, vers : fréquence d'arrivée,
+  // t : début, d : durée (s), v : volume de 0 à 1 ; sans f, c'est un bruit filtré autour de `vers`
+  let souffle;
+  function emettreScene(sons) {
+    for (const { f, vers, t = 0, d = .15, forme = "square", v = .4 } of sons) {
+      const debut = audio.currentTime + .02 + t, g = audio.createGain();
+      let source;
+      if (f) {
+        source = audio.createOscillator();
+        source.type = forme;
+        source.frequency.setValueAtTime(f, debut);
+        if (vers) source.frequency.exponentialRampToValueAtTime(vers, debut + d);
+        source.connect(g);
+      } else {
+        if (!souffle) {
+          souffle = audio.createBuffer(1, audio.sampleRate, audio.sampleRate);
+          const x = souffle.getChannelData(0);
+          for (let i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1;
+        }
+        const filtre = audio.createBiquadFilter();
+        filtre.type = "bandpass";
+        filtre.frequency.value = vers || 1500;
+        source = audio.createBufferSource();
+        source.buffer = souffle;
+        source.loop = true;
+        source.connect(filtre).connect(g);
+      }
+      g.gain.setValueAtTime(.001, debut);
+      g.gain.exponentialRampToValueAtTime(v * VOLUME, debut + Math.min(.01, d / 4));
+      g.gain.setValueAtTime(v * VOLUME, debut + d * .6);
+      g.gain.exponentialRampToValueAtTime(.001, debut + d);
+      g.connect(audio.destination);
+      source.start(debut);
+      source.stop(debut + d + .01);
+    }
+  }
+  function scene(sons) { if (ouvrir() && audio.state === "running") emettreScene(sons); }
   // sans réglage de la personne, le son suit le besoin du jeu choisi
   function besoin(oui) {
     voulu = oui;
@@ -108,5 +145,5 @@ window.SONS = (() => {
     afficher();
   });
   afficher();
-  return { jouer, note, besoin };
+  return { jouer, note, scene, besoin };
 })();

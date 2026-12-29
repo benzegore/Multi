@@ -53,3 +53,8 @@ puis l'ajouter dans `index.html` avant `app.js` et dans la liste `FICHIERS` de `
 - `reglages: { manches: 5 }` : réglages montrés à l'hôte (`duree`, `zones`, `manches`) et leur valeur de départ.
   Ils arrivent dans `api.duree`, `api.zones`, `api.manches`.
 - Tout ce qui est propre au jeu dans `style.css` se préfixe par `[data-mode=nom]`.
+
+## Images de La Taupe
+`taupe-*.webp` sont calculées à l'avance avec Blender à partir de modèles 3D créés pour ce jeu.
+La lumière du décor vient de `forest.exr`, du paquet `@pmndrs/assets` (licence CC0, domaine public).
+Une planche contient 12 vues : 1 à 4 la sortie, 5 à 9 en vie, 10 à 12 assommée.

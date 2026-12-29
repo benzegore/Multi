@@ -24,18 +24,115 @@
   }
 
   const ARAIGNEE = `<svg viewBox="0 0 100 200"><path stroke="#fff" stroke-width="2" d="M50 0v130"/><g fill="none" stroke="#111" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M34 146 12 130 6 152M32 156 10 156 2 176M34 166 16 176 14 196M66 146l22-16 6 22M68 156h22l8 20M66 166l18 10 2 20"/></g><circle cx="50" cy="158" r="22" fill="#111"/><circle cx="50" cy="136" r="13" fill="#111"/><circle cx="44" cy="136" r="5" fill="#fff"/><circle cx="56" cy="136" r="5" fill="#fff"/><circle cx="45" cy="138" r="2"/><circle cx="55" cy="138" r="2"/></svg>`;
-  // pièges : tous mensongers, seul l'écran des résultats termine la partie. Au plus un éclair par piège.
-  const PIEGES = [
-    () => ({ classe: "cri", html: "<b>Lâche tout !</b>", son: [880, 740] }),
-    () => ({ classe: "cri vert", html: "<b>Tu as gagné !</b><span>Tu peux lâcher</span>", son: [523, 659, 784] }),
-    () => ({ classe: "eclair", html: "<b>Boum !</b>", son: [90, 70, 60] }),
-    () => ({ classe: "araignee", html: ARAIGNEE, son: [1200, 1300] }),
-    () => ({ classe: "appel", html: "<span>Appel entrant</span><b>Maman</b><i>Réponds vite !</i>", son: [660, 550, 660, 550] }),
-    () => ({ classe: "appel", html: "<span>Batterie</span><b>1 %</b><i>Le téléphone va s'éteindre</i>", son: [330, 260] }),
-    () => ({ classe: "leurre", html: "<b>Ici !</b>", son: [784] }),
-    () => ({ classe: "cri", html: "<b>Partie finie</b><span>Lâche ton doigt</span>", son: [440, 330] }),
-    () => ({ classe: "cri", html: "<b>Trop tard !</b><span>Quelqu'un a déjà gagné</span>", son: [220, 165] })
+  // ---- sons pièges : ils imitent des sons connus, tous fabriqués ici (voir SONS.scene) ----
+  const suite = (frequences, pas, options) => frequences.map((f, i) => ({ f, t: i * pas, d: pas * .9, ...options }));
+  const fois = (n, ecart, sons) => Array.from({ length: n }, (_, i) => sons.map(s => ({ ...s, t: (s.t || 0) + i * ecart }))).flat();
+  const BRUITS = {
+    telephone: fois(2, .9, fois(8, .07, [{ f: 1320, d: .035 }, { f: 1060, t: .035, d: .035 }])),
+    sonnette: [{ f: 660, d: .5, forme: "triangle", v: .9 }, { f: 523, t: .45, d: .9, forme: "triangle", v: .9 }],
+    message: [{ f: 1175, d: .1, forme: "sine", v: .7 }, { f: 1760, t: .11, d: .3, forme: "sine", v: .7 }],
+    sirene: fois(3, .56, [{ f: 660, d: .28, forme: "sawtooth" }, { f: 880, t: .28, d: .28, forme: "sawtooth" }]),
+    reveil: fois(3, .5, suite([1760, 1760, 1760, 1760], .09)),
+    victoire: [...suite([523, 523, 523], .13), { f: 659, t: .39, d: .25 }, { f: 784, t: .66, d: .7 }, { f: 1046, t: .66, d: .7, v: .25 }],
+    perdu: [...suite([311, 294, 277], .3, { forme: "sawtooth" }), { f: 262, vers: 196, t: .9, d: .9, forme: "sawtooth" }],
+    verre: [{ vers: 5000, d: .25, v: 1 }, ...suite([3200, 4100, 2700, 3700, 4600, 3000], .06, { forme: "triangle", d: .12, v: .4 })],
+    klaxon: fois(2, .32, [{ f: 370, d: .24, forme: "sawtooth", v: .3 }, { f: 466, d: .24, forme: "sawtooth", v: .3 }]),
+    explosion: [{ vers: 250, d: 1.1, v: 1 }, { f: 130, vers: 35, d: .9, forme: "sawtooth", v: .6 }],
+    tambour: [...fois(22, .055, [{ vers: 420, d: .045, v: .9 }]), { vers: 4500, t: 1.25, d: .5, v: .9 }],
+    fantome: [{ f: 320, vers: 900, d: .8, forme: "sine", v: .7 }, { f: 900, vers: 260, t: .8, d: 1, forme: "sine", v: .7 }],
+    tictac: fois(5, .36, [{ f: 1900, d: .03 }, { f: 1300, t: .18, d: .03 }]),
+    chien: fois(2, .3, [{ f: 520, vers: 170, d: .14, forme: "sawtooth", v: .6 }, { vers: 900, d: .1, v: .5 }]),
+    coucou: fois(2, .7, [{ f: 784, d: .22, forme: "triangle", v: .9 }, { f: 622, t: .27, d: .32, forme: "triangle", v: .9 }]),
+    applaudissements: Array.from({ length: 34 }, (_, i) => ({ vers: 1200 + (i * 397) % 1500, t: i * .045, d: .04, v: .7 })),
+    pieces: fois(3, .24, [{ f: 988, d: .08 }, { f: 1319, t: .08, d: .16 }]),
+    moustique: [{ f: 620, vers: 760, d: .7, forme: "sawtooth", v: .2 }, { f: 760, vers: 560, t: .7, d: .9, forme: "sawtooth", v: .3 }]
+  };
+
+  // ---- phrases pièges : {A} et {B} sont deux autres joueurs, {S} une petite somme. Drôles, jamais blessantes,
+  // et sans accord au masculin ou au féminin puisqu'on ne connaît que des pseudos. [phrase, son]
+  const PHRASES = [
+    ["{A} propose {S} € pour que tu lâches", "pieces"],
+    ["{A} double la mise : {S} € si tu lâches maintenant", "pieces"],
+    ["{A} et {B} se cotisent : {S} € pour ton doigt", "pieces"],
+    ["{A} t'offre une pizza si tu lâches", "sonnette"],
+    ["{A} fait ta vaisselle pendant une semaine si tu lâches", "message"],
+    ["{A} te donne son dessert si tu lâches", "message"],
+    ["{A} t'offre un café. Il suffit de lever le doigt", "message"],
+    ["{A} promet de te laisser gagner la prochaine fois", "message"],
+    ["{A} te laisse choisir le prochain film si tu lâches", "message"],
+    ["{A} paie le prochain goûter si tu lâches", "pieces"],
+    ["{A} vient de lâcher. Tu as gagné !", "victoire"],
+    ["{A} et {B} ont lâché. C'est fini, repose-toi", "applaudissements"],
+    ["{A} gagne la partie ! Tu peux lâcher", "victoire"],
+    ["Pause ! {A} demande une minute", "klaxon"],
+    ["{A} a mis la partie en pause. Lève ton doigt", "message"],
+    ["{A} relance la partie. Lâche pour recommencer", "message"],
+    ["{A} t'appelle. Décroche !", "telephone"],
+    ["{A} t'envoie une photo de toi. Touche pour la voir", "message"],
+    ["{A} a pris une capture de ton écran", "message"],
+    ["{A} vient de voir ton historique", "message"],
+    ["{A} a renversé un verre sur la table !", "verre"],
+    ["Attention, {A} arrive derrière toi", "fantome"],
+    ["{A} va te chatouiller dans 3, 2, 1…", "tictac"],
+    ["{A} dit que tu vas lâcher avant 10 secondes", "tictac"],
+    ["{A} parie {S} € que tu ne tiendras pas", "pieces"],
+    ["{A} parie sur {B}, pas sur toi", "tambour"],
+    ["{A} trouve que ton doigt tremble", "tambour"],
+    ["{A} n'a même pas l'air d'avoir mal au doigt", "moustique"],
+    ["{A} tient avec le petit doigt. Et toi ?", "coucou"],
+    ["{A} et {B} se sont mis d'accord contre toi", "fantome"],
+    ["{A} te regarde. Fais un signe de la main !", "coucou"],
+    ["{A} veut te taper dans la main. Vas-y !", "applaudissements"],
+    ["Échange de téléphone avec {A}, vite !", "sirene"],
+    ["Change de doigt, {A} l'a déjà fait", "message"],
+    ["{A} a volé ta place. Lâche pour la reprendre", "klaxon"],
+    ["{A} a commandé pour toi. Le livreur sonne !", "sonnette"],
+    ["{A} a oublié ton anniversaire. Va lui dire !", "perdu"],
+    ["{A} chante dans 5 secondes. Bouche tes oreilles !", "tambour"],
+    ["{A} dit qu'il y a un moustique sur ton doigt", "moustique"],
+    ["{A} a lâché le chien !", "chien"]
   ];
+  // sans aucun pseudo : jeu en solo, et pour varier
+  const ANONYMES = [
+    ["Quelqu'un sonne à la porte", "sonnette"],
+    ["Nouveau message : « Urgent, réponds vite »", "message"],
+    ["Mise à jour terminée. Lève ton doigt pour redémarrer", "message"],
+    ["Ton doigt a chaud. Laisse-le respirer", "moustique"],
+    ["Écran trop sale. Essuie-le maintenant", "klaxon"],
+    ["Bravo, nouveau record ! Lâche pour l'enregistrer", "victoire"],
+    ["Ton réveil sonne. Touche pour l'arrêter", "reveil"],
+    ["Alerte ! Tout le monde lâche", "sirene"],
+    ["Offre spéciale : lâche maintenant, gagne {S} €", "pieces"],
+    ["La partie est annulée. Désolé !", "perdu"]
+  ];
+  // grands pièges visuels. Au plus un éclair par piège.
+  const VISUELS = [
+    ["cri", "<b>Lâche tout !</b>", "sirene"],
+    ["cri vert", "<b>Tu as gagné !</b><span>Tu peux lâcher</span>", "victoire"],
+    ["eclair", "<b>Boum !</b>", "explosion"],
+    ["araignee", ARAIGNEE, "fantome"],
+    ["appel", "<span>Appel entrant</span><b>Maman</b><i>Réponds vite !</i>", "telephone"],
+    ["appel", "<span>Batterie</span><b>1 %</b><i>Le téléphone va s'éteindre</i>", "reveil"],
+    ["leurre", "<b>Ici !</b>", "coucou"],
+    ["cri", "<b>Partie finie</b><span>Lâche ton doigt</span>", "applaudissements"],
+    ["cri", "<b>Trop tard !</b><span>Quelqu'un a déjà gagné</span>", "perdu"]
+  ];
+  // Seul l'écran des résultats termine la partie : tout le reste est mensonge.
+  // Chaque paquet est mélangé et vidé avant de resservir, même d'une partie à l'autre : pas de répétition rapprochée.
+  const hasard = l => l[Math.floor(Math.random() * l.length)];
+  function paquet(liste) {
+    let reste = [];
+    return (valable = () => true) => {
+      let k = reste.findIndex(valable);
+      if (k < 0) {
+        reste = [...liste];
+        for (let i = reste.length - 1; i > 0; i--) { const n = Math.floor(Math.random() * (i + 1)); [reste[i], reste[n]] = [reste[n], reste[i]]; }
+        k = reste.findIndex(valable);
+      }
+      return reste.splice(k, 1)[0];
+    };
+  }
+  const tirerPhrase = paquet(PHRASES), tirerAnonyme = paquet(ANONYMES), tirerVisuel = paquet(VISUELS), tirerBruit = paquet(Object.keys(BRUITS));
 
   GAMES.sangfroid = {
     name: "Le Sang-froid",
@@ -43,9 +140,9 @@
     consigne: "Garde ton téléphone en main et le doigt sur le rond. Ne lâche jamais !",
     regles: ["Pose un doigt sur le rond et ne le lâche plus.",
       "Le rond finit par bouger : suis-le sans décoller le doigt.",
-      "Ne crois rien de ce que dit l'écran, tout est fait pour te piéger.",
+      "Ne crois ni les messages ni les sons, même au nom des autres joueurs : tout est fait pour te piéger.",
       "Le dernier à lâcher gagne."],
-    rond,
+    rond, PHRASES, ANONYMES, BRUITS,
     creer({ hote, moi, joueurs, styles, diffuser, ecran, presents }) {
       $("sangfroid")?.remove();
       $("jeu").insertAdjacentHTML("beforeend", `<div id="sangfroid"><p class="info" role="status"></p><div class="rond">${DESSINS.badge(joueurs.find(j => j.id === moi).c)}</div><div class="piege" hidden></div><div class="message" hidden></div></div>`);
@@ -180,29 +277,53 @@
         else if (t - dehors > DEHORS) lacher(dehors);
       }
 
+      // phrase d'un autre joueur, jamais de soi-même. Les pseudos viennent d'autres téléphones : textContent seulement.
+      function phraser() {
+        const autres = joueurs.filter(j => j.id !== moi);
+        const [phrase, son] = autres.length && Math.random() < .85 ? tirerPhrase(p => autres.length > 1 || !p[0].includes("{B}")) : tirerAnonyme();
+        const a = hasard(autres), b = hasard(autres.filter(j => j !== a));
+        const texte = phrase.replace(/\{([ABS])\}/g, (_, x) => x === "S" ? hasard([2, 5, 10, 20, 50]) : DESSINS.nom(x === "A" ? a : b))
+          .replace(/« /g, "«\u00a0").replace(/ ([?!:»€])/g, "\u00a0$1");   // pas de signe seul en début de ligne
+        piege.className = "piege phrase";
+        piege.innerHTML = phrase.includes("{A}") ? DESSINS.badge(a.c) : "";
+        const p = document.createElement("p");
+        p.textContent = texte;
+        piege.append(p);
+        return son;
+      }
       function pieger() {
-        const t = ecoule() / 1000;
-        if (phase === "jeu" && !pause) {
-          let k;
-          do k = Math.floor(Math.random() * PIEGES.length); while (k === pieger.dernier);
-          pieger.dernier = k;
-          const p = PIEGES[k]();
+        if (phase !== "jeu") return;
+        const calme = 1 - borner(ecoule() / 60000, 0, 1);
+        let duree = 0;
+        if (!pause) {
           piege.hidden = true;
           void piege.offsetWidth;                // relance l'animation
-          piege.className = "piege " + p.classe;
-          piege.innerHTML = p.html;
-          const c = position();
+          let son;
+          if (Math.random() < .7) { son = phraser(); duree = 2400; }
+          else {
+            const [classe, html, bruit] = tirerVisuel();
+            piege.className = "piege " + classe;
+            piege.innerHTML = html;
+            son = bruit;
+            duree = 1500;
+          }
+          const c = position(), bas = Math.abs(c.y - zone.clientHeight / 2) < 30 ? Math.random() < .5 : c.y < zone.clientHeight / 2;
+          piege.classList.toggle("bas", bas);    // la phrase laisse le rond visible
           piege.style.setProperty("--x", c.x + "px");
           piege.style.setProperty("--y", c.y + "px");
           // le faux rond apparaît de l'autre côté de l'écran
           piege.style.setProperty("--fx", (c.x > zone.clientWidth / 2 ? .25 : .75) * 100 + "%");
           piege.style.setProperty("--fy", (c.y > zone.clientHeight / 2 ? .28 : .72) * 100 + "%");
           piege.hidden = false;
-          SONS.jouer(...p.son);
+          SONS.scene(BRUITS[son]);
           navigator.vibrate?.([80, 40, 160]);
-          minuteurs.push(setTimeout(() => { piege.hidden = true; }, 1500));
+          minuteurs.push(setTimeout(() => { piege.hidden = true; }, duree));
         }
-        if (phase === "jeu") minuteurs.push(setTimeout(pieger, 1700 + (1 - borner(t / 60, 0, 1)) * 2600 + Math.random() * 1500));
+        const attente = 400 + calme * 2600 + Math.random() * 1500;
+        // parfois un son tout seul, sans rien à l'écran
+        if (attente > 1300 && Math.random() < .6)
+          minuteurs.push(setTimeout(() => { if (phase === "jeu" && !pause) SONS.scene(BRUITS[tirerBruit()]); }, duree + attente / 2));
+        minuteurs.push(setTimeout(pieger, duree + attente));
       }
 
       // ---- étapes reçues ----
