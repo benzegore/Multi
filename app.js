@@ -2,7 +2,7 @@ const $ = id => document.getElementById(id);
 const STYLES = [["#e8192c","★"],["#1e88ff","❄"],["#ff1493","✿"],["#ff8c00","☀"],
                 ["#7b2ff7","♦"],["#00a86b","♣"],["#e0b000","♥"],["#00b8c4","●"]];
 const moi = Math.random().toString(36).slice(2, 10);
-let canal, hote = false, joueurs = [], enCours = false, jeu, mode = "rush";
+let canal, pseudo = "", hote = false, joueurs = [], enCours = false, jeu, mode = "rush";
 
 for (const [id, g] of Object.entries(GAMES)) $("mode").add(new Option(g.name, id));
 $("mode").value = mode;   // le navigateur peut avoir gardé l'ancien choix
@@ -14,7 +14,7 @@ $("mode").onchange = () => {
 const invite = new URLSearchParams(location.search).get("salon");
 $("affiche").innerHTML = DESSINS.affiche();
 
-$("creer").onclick = () => { hote = true; connecter(Math.random().toString(36).slice(2, 6).toUpperCase()); };
+$("creer").onclick = () => { hote = true; demanderPseudo(Math.random().toString(36).slice(2, 6).toUpperCase()); };
 $("rejoindre").onclick = $("reessayer").onclick = scanner;
 $("annuler").onclick = () => { SCANNER.arreter(); ecran("accueil"); };
 $("saisie").onsubmit = e => {
@@ -22,9 +22,23 @@ $("saisie").onsubmit = e => {
   const code = $("code").value.trim().toUpperCase();
   if (!code) return void ($("messagescan").textContent = "Indique le code de la salle.");
   SCANNER.arreter();
-  ecran("accueil");
-  connecter(code);
+  demanderPseudo(code);
 };
+// passage obligé avant d'entrer dans une salle ; le dernier pseudo est proposé
+function demanderPseudo(code) {
+  try { $("pseudo").value = localStorage.getItem("rush-pseudo") || ""; } catch {}
+  ecran("entree");
+  $("pseudo").focus();
+  $("formpseudo").onsubmit = e => {
+    e.preventDefault();
+    pseudo = $("pseudo").value.trim();
+    if (!pseudo) { $("pseudo").value = ""; return void $("formpseudo").reportValidity(); }
+    try { localStorage.setItem("rush-pseudo", pseudo); } catch {}
+    ecran("accueil");
+    connecter(code);
+  };
+}
+$("renoncer").onclick = () => { hote = false; ecran("accueil"); };
 // l'appareil photo ne reste pas allumé quand on quitte l'application
 document.addEventListener("visibilitychange", () => {
   if (document.hidden && !$("scan").hidden) { SCANNER.arreter(); ecran("accueil"); }
@@ -37,13 +51,13 @@ function scanner() {
   const message = t => { if ($("messagescan").textContent !== t) $("messagescan").textContent = t; };
   SCANNER.demarrer({
     message,
-    trouve(code) { navigator.vibrate?.(80); ecran("accueil"); connecter(code); },
+    trouve(code) { navigator.vibrate?.(80); demanderPseudo(code); },
     echec(t) { message(t); $("reessayer").hidden = false; $("secours").open = true; }
   });
 }
 
 function ecran(nom) {
-  for (const e of ["accueil", "scan", "salle", "jeu", "fin"]) $(e).hidden = e !== nom;
+  for (const e of ["accueil", "scan", "entree", "salle", "jeu", "fin"]) $(e).hidden = e !== nom;
   scrollTo(0, 0);
 }
 function etat(texte) { document.querySelectorAll(".etat").forEach(e => { e.textContent = texte; }); }
@@ -63,7 +77,8 @@ function monStyle() { return joueurs.find(j => j.id === moi); }
 function afficherAttente() {
   const j = monStyle();
   $("badge").innerHTML = j ? DESSINS.badge(j.c) : "";
-  $("nom").textContent = j ? "Tu es " + DESSINS.noms[j.c] : "En attente…";
+  $("nom").textContent = j ? DESSINS.nom(j) : "En attente…";
+  SONS.besoin(!!GAMES[mode].son);
   $("consigne").textContent = j ? GAMES[mode].consigne : "Tu joueras dès que l'hôte te donne une place.";
   $("info").textContent = joueurs.length + (joueurs.length > 1 ? " joueurs dans la salle" : " joueur dans la salle");
   // ne recrée que les nouveaux badges, pour n'animer que les arrivées
@@ -74,8 +89,7 @@ function afficherAttente() {
     const li = document.createElement("li");
     li.dataset.id = p.id;
     li.className = p.id === moi ? "toi" : "";
-    li.title = DESSINS.noms[p.c];
-    li.innerHTML = DESSINS.badge(p.c);
+    li.innerHTML = DESSINS.badge(p.c) + `<span>${DESSINS.nomHtml(p)}</span>`;
     groupe.append(li);
   }
 }
@@ -116,12 +130,12 @@ window.retourSalle = () => {
 // l'hôte attribue les couleurs
 function majJoueurs() {
   if (enCours) return;
-  const presents = Object.keys(canal.presenceState());
+  const etats = canal.presenceState(), presents = Object.keys(etats);
   const liste = joueurs.filter(j => presents.includes(j.id));
   for (const id of presents) {
     if (liste.length >= STYLES.length || liste.some(j => j.id === id)) continue;
     const c = STYLES.findIndex((_, i) => !liste.some(j => j.c === i));
-    liste.push({ id, c });
+    liste.push({ id, c, nom: etats[id][0]?.nom });
   }
   diffuser({ type: "joueurs", liste, mode: $("mode").value });
 }
@@ -137,7 +151,7 @@ function connecter(code) {
     .on("presence", { event: "sync" }, () => { if (hote) majJoueurs(); })
     .subscribe(async statut => {
       if (statut === "SUBSCRIBED") {
-        await canal.track({ moi });
+        await canal.track({ moi, nom: pseudo });
         HORLOGE.demarrer({ envoyer, moi, hote });
         etat("");
         if ($("accueil").hidden) return;   // reconnexion : garder l'écran en cours
@@ -167,4 +181,4 @@ $("lancer").onclick = () => {
 $("retour").onclick = () => window.retourSalle();
 $("quitter").onclick = () => location.replace(location.pathname);
 // lien ouvert depuis l'appareil photo du téléphone : entrée directe dans la salle
-if (invite) connecter(invite.trim().toUpperCase());
+if (invite) demanderPseudo(invite.trim().toUpperCase());

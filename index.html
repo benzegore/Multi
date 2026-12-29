@@ -46,12 +46,22 @@
   </details>
 </section>
 
+<section class="ecran" id="entree" hidden>
+  <div class="haut"><button class="mini" id="renoncer">Annuler</button></div>
+  <h2>Qui es-tu ?</h2>
+  <form class="panneau" id="formpseudo">
+    <label class="champ">Ton pseudo <input id="pseudo" required maxlength="12" autocomplete="nickname" autocapitalize="words" enterkeyhint="go"></label>
+    <button class="btn prim">Entrer dans la salle</button>
+  </form>
+</section>
+
 <section class="ecran" id="salle" hidden>
   <div class="haut"><button class="mini" id="quitter">Quitter</button><button class="mini son">Son coupé</button></div>
   <div class="carte identite">
     <div id="badge"></div>
     <div><h2 id="nom"></h2><p id="consigne"></p></div>
   </div>
+  <button class="btn prim" id="debloquer" hidden>Touche ici pour avoir le son</button>
   <div class="carte joueurs"><p id="info" role="status"></p><ul id="groupe"></ul></div>
   <div class="panneau">
     <div class="invit">

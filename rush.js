@@ -68,11 +68,11 @@ GAMES.rush = {
       const [premier, second] = classement;
       document.getElementById("verdict").textContent =
         second && second.pts === premier.pts ? "Égalité !" :
-        premier.id === moi ? "Tu gagnes la manche !" : DESSINS.noms[premier.c] + " gagne la manche !";
+        premier.id === moi ? "Tu gagnes la manche !" : DESSINS.nom(premier) + " gagne la manche !";
       document.getElementById("classement").innerHTML = classement.map((j, r) =>
         `<li class="r${r + 1}" style="--c:${styles[j.c][0]};--r:${r}"><b class="rang">${r + 1}</b>` +
         `<span class="perso">${DESSINS.badge(j.c)}</span>` +
-        `<span class="nom">${j.id === moi ? "Toi" : DESSINS.noms[j.c]}</span><b class="pts">${j.pts}</b></li>`).join("");
+        `<span class="nom">${DESSINS.nomHtml(j)}</span><b class="pts">${j.pts}</b></li>`).join("");
       ecran("fin");
       SONS.jouer(523, 659, 784, 1046);
     }

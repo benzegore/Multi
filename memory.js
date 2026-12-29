@@ -9,16 +9,22 @@
   const BILAN = 3000;
   const TRI = 250;         // attente avant de juger une touche, pour remettre dans l'ordre celles de deux téléphones
   const REBOND = 120;      // deux contacts plus rapprochés sur la même zone comptent pour un
+  // une note par zone, sur toute la partie : gamme sans demi-ton, pour bien les distinguer (8 téléphones = 16 zones)
+  const GAMME = [0, 2, 4, 7, 9];
+  const note = k => 261.63 * 2 ** (Math.floor(k / 5) + GAMME[k % 5] / 12);
   const temps = n => 6000 + 2000 * n;   // temps pour répondre
   const zones = n => n + (n > 1 ? " zones" : " zone");
   const $ = id => document.getElementById(id);
 
   GAMES.memory = {
     name: "Memory",
+    son: true,   // la partie se joue aussi à l'oreille
     consigne: "À ton tour, retiens où passe ton symbole.",
     creer({ hote, moi, joueurs, styles, diffuser, ecran, presents, zones: depart }) {
       const cases = [...document.querySelectorAll(".moitie")];
       const couleur = id => joueurs.find(j => j.id === id).c;
+      const maNote = i => note(2 * joueurs.findIndex(j => j.id === moi) + i);
+      const joueur = id => joueurs.find(j => j.id === id);
       let minuteurs = [], ouvert = null, dernier = [0, 0];
       const plan = (h, f) => minuteurs.push(HORLOGE.a(h, f));
 
@@ -38,6 +44,14 @@
         const dessin = cases[i].firstElementChild;
         minuteurs.push(setTimeout(() => dessin.remove(), duree));
       }
+      // le bord s'illumine deux fois : valide la touche sur une zone où il y avait un symbole
+      function scintiller(el) {
+        el.querySelector(".contour")?.remove();
+        el.insertAdjacentHTML("beforeend", '<div class="contour"></div>');
+        const bord = el.lastElementChild;
+        bord.animate([{ opacity: 0 }, { opacity: 1, offset: .2 }, { opacity: .15, offset: .45 }, { opacity: .8, offset: .65 }, { opacity: 0 }],
+          { duration: 560, easing: "ease-out", fill: "both" }).onfinish = () => bord.remove();
+      }
       function annoncer(ids, titre, texte) {
         $("annonce").innerHTML = `<div class="tetes">${ids.map(id => DESSINS.badge(couleur(id))).join("")}</div><h2>${titre}</h2><p>${texte}</p>`;
         $("annonce").hidden = false;
@@ -49,16 +63,16 @@
           const h = HORLOGE.heure();
           if (!ouvert || h - dernier[i] < REBOND) return;
           dernier[i] = h;
-          allumer(i, couleur(ouvert.qui), 220);
+          if (ouvert.zones.has(i)) scintiller(el);
           navigator.vibrate?.(40);
-          SONS.jouer(660);
+          SONS.note(maNote(i));
           diffuser({ type: "touche", n: ouvert.n, tel: moi, i, h });
         };
       });
 
       function montrerPassage(m) {
         vider();
-        const c = couleur(m.qui), nom = DESSINS.noms[c];
+        const c = couleur(m.qui), nom = DESSINS.nomHtml(joueur(m.qui));
         const suite = m.a + ANNONCE, saisie = suite + m.suite.length * PAS, terme = saisie + m.temps;
         plan(m.a, () => {
           $("qui").innerHTML = DESSINS.badge(c);
@@ -73,12 +87,12 @@
             const reste = suite + k * PAS + VUE - HORLOGE.heure();
             if (reste <= 0) return;
             allumer(z.i, c, reste);
-            SONS.jouer(440);
+            SONS.note(maNote(z.i));
           });
         });
         plan(saisie, () => {
           $("annonce").hidden = true;
-          ouvert = { n: m.n, qui: m.qui };
+          ouvert = { n: m.n, zones: new Set(m.suite.filter(z => z.tel === moi).map(z => z.i)) };
           $("phase").textContent = "Touche !";
           cases.forEach(el => el.classList.add("saisie"));
           (function seconde() {
@@ -98,7 +112,7 @@
         plan(m.a, () => {
           vider();
           $("phase").textContent = "";
-          const nom = DESSINS.noms[couleur(m.qui)];
+          const nom = DESSINS.nomHtml(joueur(m.qui));
           annoncer([m.qui], m.ok ? "Réussi !" : m.tard ? "Temps écoulé !" : "Raté !",
             m.ok ? `${nom} a retrouvé ${zones(m.taille)}.` : `${nom} avait ${zones(m.taille)} à retrouver.`);
           if (m.ok) SONS.jouer(523, 659, 784); else SONS.jouer(220, 165);
@@ -119,12 +133,12 @@
           const premier = m.classement[0];
           $("verdict").textContent =
             joueurs.length === 1 ? (premier.record ? `Tu as retenu ${zones(premier.record)} !` : "Raté, réessaie !") :
-            premier.id === moi ? "Tu gagnes la partie !" : DESSINS.noms[couleur(premier.id)] + " gagne la partie !";
+            premier.id === moi ? "Tu gagnes la partie !" : DESSINS.nom(joueur(premier.id)) + " gagne la partie !";
           $("classement").innerHTML = m.classement.map((j, k) => {
             const c = couleur(j.id);
             return `<li class="r${k + 1}" style="--c:${styles[c][0]};--r:${k}"><b class="rang">${j.rang}</b>` +
               `<span class="perso">${DESSINS.badge(c)}</span>` +
-              `<span class="nom">${j.id === moi ? "Toi" : DESSINS.noms[c]}</span><b class="pts">${j.record}<small>${j.record > 1 ? "zones" : "zone"}</small></b></li>`;
+              `<span class="nom">${DESSINS.nomHtml(joueur(j.id))}</span><b class="pts">${j.record}<small>${j.record > 1 ? "zones" : "zone"}</small></b></li>`;
           }).join("");
           ecran("fin");
           SONS.jouer(523, 659, 784, 1046);

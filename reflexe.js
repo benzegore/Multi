@@ -29,6 +29,7 @@
     creer({ hote, moi, joueurs, styles, diffuser, ecran, manches }) {
       const zone = $("reflexe");
       const couleur = id => joueurs.find(j => j.id === id).c;
+      const joueur = id => joueurs.find(j => j.id === id);
       const c = couleur(moi);
       let minuteurs = [], phase = "repos", apparu = 0, manche = 0, bilanVu = 0, renvoi, garde;
       const plan = (h, f) => minuteurs.push(HORLOGE.a(h, f));
@@ -108,7 +109,7 @@
           afficher("bilan", `<h2>Manche ${m.n} / ${manches}</h2><ol>` + m.lignes.map(l => {
             const k = couleur(l.id);
             return `<li style="--c:${styles[k][0]}"${l.id === moi ? ' class="toi"' : ""}>${DESSINS.badge(k)}` +
-              `<span><b>${l.id === moi ? "Toi" : DESSINS.noms[k]}</b>${l.faute === "tot" ? "Trop tôt" : l.faute ? "Trop tard" : secondes(l.ms)}</span>` +
+              `<span><b>${DESSINS.nomHtml(joueur(l.id))}</b>${l.faute === "tot" ? "Trop tôt" : l.faute ? "Trop tard" : secondes(l.ms)}</span>` +
               `<b class="gain">${signe(l.pts)}</b><span class="total">Total<b>${total(l.total)}</b></span></li>`;
           }).join("") + `</ol><p>${derniere ? "Résultat final…" : "Prépare-toi pour la suite…"}</p>`);
           if (derniere) plan(m.a + BILAN, () => montrerFin(m.lignes));
@@ -122,12 +123,12 @@
         const [premier, second] = classement;
         $("verdict").textContent =
           second && second.total === premier.total ? "Égalité !" :
-          premier.id === moi ? "Tu gagnes la partie !" : DESSINS.noms[couleur(premier.id)] + " gagne la partie !";
+          premier.id === moi ? "Tu gagnes la partie !" : DESSINS.nom(joueur(premier.id)) + " gagne la partie !";
         $("classement").innerHTML = classement.map((l, r) => {
           const k = couleur(l.id), rang = 1 + classement.filter(x => x.total > l.total).length;
           return `<li class="r${r + 1}" style="--c:${styles[k][0]};--r:${r}"><b class="rang">${rang}</b>` +
             `<span class="perso">${DESSINS.badge(k)}</span>` +
-            `<span class="nom">${l.id === moi ? "Toi" : DESSINS.noms[k]}</span><b class="pts">${total(l.total)}</b></li>`;
+            `<span class="nom">${DESSINS.nomHtml(joueur(l.id))}</span><b class="pts">${total(l.total)}</b></li>`;
         }).join("");
         ecran("fin");
         SONS.jouer(523, 659, 784, 1046);

@@ -19,6 +19,9 @@ const eclat = (n, R, r, cx, cy, k = 1) => Array.from({ length: n * 2 }, (_, i) =
 
 window.DESSINS = {
   noms: NOMS,
+  // pseudo du joueur ; vient d'un autre téléphone, donc à utiliser avec textContent, ou nomHtml dans du HTML
+  nom: j => String(j.nom || NOMS[j.c]).slice(0, 12),
+  nomHtml: j => DESSINS.nom(j).replace(/[&<>"']/g, x => `&#${x.charCodeAt(0)};`),
   badge: i => `<svg viewBox="0 0 100 100"><polygon points="${eclat(11, 48, 35, 50, 50)}" fill="${COULEURS[i]}" stroke="#111" stroke-width="4" stroke-linejoin="round"/>${symbole(i, 50, 50, 46, "#111")}</svg>`,
   cible: i => `<svg viewBox="0 0 100 100"><polygon points="${eclat(12, 50, 36, 52, 53)}" fill="#111"/><polygon points="${eclat(12, 48, 35, 50, 50)}" fill="#fff" stroke="#111" stroke-width="2.500" stroke-linejoin="round"/>${symbole(i, 50, 50, 46, "#111", COULEURS[i])}</svg>`,
   affiche: () => `<svg viewBox="0 0 360 400" preserveAspectRatio="xMidYMid slice"><g fill="#6cc8ff">${Array.from({ length: 18 }, (_, i) => { const a = i * 20 * Math.PI / 180, b = a + .17; return `<path d="M180 190L${180 + 420 * Math.cos(a)} ${190 + 420 * Math.sin(a)} ${180 + 420 * Math.cos(b)} ${190 + 420 * Math.sin(b)}z"/>`; }).join("")}</g>
@@ -28,31 +31,62 @@ window.DESSINS = {
 };
 
 window.SONS = (() => {
-  let actif = false, audio;
-  try { actif = localStorage.getItem("rush-son") === "oui"; } catch {}
-  const boutons = document.querySelectorAll(".son");
-  const afficher = () => boutons.forEach(b => { b.textContent = actif ? "Son activé" : "Son coupé"; });
-  function jouer(...notes) {
-    if (!actif || !window.AudioContext) return;
-    audio ||= new AudioContext();
-    audio.resume();
-    notes.forEach((frequence, i) => {
+  let choix = null, voulu = false, audio;   // choix : réglage de la personne ; voulu : le jeu a besoin du son
+  try { choix = localStorage.getItem("rush-son"); } catch {}
+  const actif = () => choix ? choix === "oui" : voulu;
+  const boutons = document.querySelectorAll(".son"), debloquer = document.getElementById("debloquer");
+  function afficher() {
+    boutons.forEach(b => { b.textContent = actif() ? "Son activé" : "Son coupé"; });
+    debloquer.hidden = !(voulu && actif() && audio && audio.state !== "running");
+  }
+  function ouvrir() {
+    if (!actif() || !window.AudioContext) return false;
+    if (!audio) {
+      // iPhone : jouer même si le bouton silencieux est enclenché
+      try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch {}
+      audio = new AudioContext();
+      audio.onstatechange = afficher;
+    }
+    return true;
+  }
+  // Un téléphone reste muet tant qu'on ne l'a pas touché : la première touche, où qu'elle soit, ouvre le son.
+  // Le son peut se refermer après une veille ou un appel, donc on réessaie à chaque touche.
+  for (const e of ["touchend", "pointerup", "click"])
+    document.addEventListener(e, () => { if (ouvrir() && audio.state !== "running") audio.resume().catch(() => {}); }, true);
+
+  function emettre(frequences, forme, volume, duree) {
+    frequences.forEach((frequence, i) => {
       const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + i * .07;
-      o.type = "sawtooth";
+      o.type = forme;
       o.frequency.value = frequence;
-      g.gain.setValueAtTime(.08, t);
-      g.gain.exponentialRampToValueAtTime(.001, t + .14);
+      g.gain.setValueAtTime(volume, t);
+      g.gain.exponentialRampToValueAtTime(.001, t + duree);
       o.connect(g).connect(audio.destination);
       o.start(t);
-      o.stop(t + .15);
+      o.stop(t + duree + .01);
     });
   }
-  boutons.forEach(b => b.onclick = () => {
-    actif = !actif;
-    try { localStorage.setItem("rush-son", actif ? "oui" : "non"); } catch {}
+  function lancer(...son) {
+    if (!ouvrir()) return;
+    if (audio.state === "running") return emettre(...son);
+    // son encore bloqué : ne pas rejouer plus tard, d'un coup, les notes manquées
+    const demande = performance.now();
+    audio.resume().then(() => { if (performance.now() - demande < 300) emettre(...son); }).catch(() => {});
+  }
+  const jouer = (...frequences) => lancer(frequences, "sawtooth", .08, .14);
+  const note = frequence => lancer([frequence], "triangle", .35, .6);
+  // sans réglage de la personne, le son suit le besoin du jeu choisi
+  function besoin(oui) {
+    voulu = oui;
+    if (oui) ouvrir();
     afficher();
+  }
+  boutons.forEach(b => b.onclick = () => {
+    choix = actif() ? "non" : "oui";
+    try { localStorage.setItem("rush-son", choix); } catch {}
     jouer(660);
+    afficher();
   });
   afficher();
-  return { jouer };
+  return { jouer, note, besoin };
 })();
