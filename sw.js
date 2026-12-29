@@ -2,7 +2,7 @@
 // Le cache ne sert que si le réseau ne répond pas.
 const PREFIXE = "rush-";
 const CACHE = PREFIXE + "v10";
-const FICHIERS = ["./", "style.css", "bangers.woff2", "comic-neue.woff2", "config.js", "dessins.js", "horloge.js", "veille.js", "scanner.js", "jsqr.js", "rush.js", "memory.js", "reflexe.js", "duel.js", "socle.js", "bombe.js", "intrus.js", "chrono.js", "territoire.js", "imposteur.js", "app.js", "installer.js", "manifest.webmanifest", "icon-192.png"];
+const FICHIERS = ["./", "style.css", "bangers.woff2", "comic-neue.woff2", "config.js", "dessins.js", "horloge.js", "veille.js", "scanner.js", "jsqr.js", "rush.js", "memory.js", "reflexe.js", "duel.js", "socle.js", "bombe.js", "intrus.js", "chrono.js", "territoire.js", "imposteur.js", "taupe.js", "coffre.js", "sangfroid.js", "app.js", "installer.js", "manifest.webmanifest", "icon-192.png"];
 const CDN = ["https://cdn.jsdelivr.net", "https://cdnjs.cloudflare.com"];
 
 self.addEventListener("install", e => {

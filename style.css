@@ -288,3 +288,50 @@ h2{font-size:40px;line-height:1}#info{background:#ffd60a;border:3px solid #111;w
 #classement:has(>:nth-child(4)):not(:has(>:nth-child(9))) li{padding:4px}#fin:has(li:nth-child(4)){gap:10px}#fin:has(li:nth-child(4)) h2{font-size:36px}}
 @media(orientation:landscape) and (max-height:600px){#regles{max-width:none;gap:6px;padding-block:8px}#regles h2{font-size:32px;margin-top:-44px}#listeregles{grid-template-columns:1fr 1fr;padding:8px}#listeregles li{font-size:15px;line-height:1.2;grid-template-columns:32px minmax(0,1fr)}#listeregles li::before{height:32px;font-size:20px}#prets{font-size:20px!important}#regles .btn{max-width:26rem;align-self:center;min-height:42px;padding:4px 18px;font-size:22px}#regles .haut{position:relative;z-index:1}}
 #plateau.grille{align-items:stretch;justify-content:stretch}
+
+/* La Taupe : un trou par zone, dans l'herbe */
+[data-mode=taupe] .moitie{background:#7bd36b radial-gradient(#5dbb4c 26%,#0000 28%) 0 0/16px 16px}
+.trou{width:min(92%,46dvh);aspect-ratio:1;max-height:96%;pointer-events:none}.trou svg{width:100%;height:100%}
+.trou .bete{animation:sortir .16s cubic-bezier(.3,1.5,.5,1)}@keyframes sortir{from{transform:translateY(85px)}}
+.trou .fermes,.assommee .ouverts{display:none}.assommee .fermes{display:block}
+.trou.rentre .bete{transform:translateY(85px);transition:transform .15s ease-in}
+.trou.assommee .bete{animation:assommer .32s ease-in forwards}@keyframes assommer{0%{transform:translateY(8px)}45%{transform:translateY(12px)}100%{transform:translateY(90px)}}
+[data-mode=taupe] .contour{box-shadow:inset 0 0 0 4px #111,inset 0 0 0 12px #ffd60a,inset 0 0 40px 18px #ffd60a}
+
+/* Le Coffre-fort : deux touches en métal, l'indice au milieu */
+[data-mode=coffre] .moitie{background:#7d8a99 linear-gradient(160deg,#fff6,#0000 45%);border:6px solid #2a2f36}
+[data-mode=coffre] .moitie:active{background-color:#aeb9c5}
+.numero{font:400 min(44vmin,30dvh)/1 Bangers,Impact,sans-serif;color:#fff;-webkit-text-stroke:16px #111;paint-order:stroke fill;pointer-events:none}
+[data-mode=coffre] .hud{flex-wrap:wrap;gap:6px 14px;transform:none;padding:8px 10px}
+[data-mode=coffre] #qui{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;order:3;flex-basis:100%}
+[data-mode=coffre] #qui span{background:#fff;border:3px solid #111;padding:0 10px;font:400 26px/1.25 Bangers,Impact,sans-serif;white-space:nowrap}
+[data-mode=coffre] #qui b{font-weight:400;color:#e3202b;font-size:1.25em}
+[data-mode=coffre] #qui .fait{opacity:.35;text-decoration:line-through}
+[data-mode=coffre] #phase{display:block;font:400 28px/1 Bangers,Impact,sans-serif}
+#temps.perdu{animation:perdu .9s}@keyframes perdu{0%,60%{background:#e3202b;color:#fff;transform:scale(1.35)}}
+[data-mode=coffre] #annonce{background:#1597e5}[data-mode=coffre] #annonce h2{color:#fff;-webkit-text-stroke:9px #111;paint-order:stroke fill}
+[data-mode=coffre] #annonce>svg{width:min(48vmin,250px);animation:boumin .3s cubic-bezier(.3,1.9,.5,1)}
+[data-mode=coffre] #annonce p{background:#fff;color:#111;border:3px solid #111;padding:2px 12px}
+[data-mode=coffre] .contour{box-shadow:inset 0 0 0 4px #111,inset 0 0 0 12px var(--c),inset 0 0 40px 18px var(--c)}
+@media(orientation:landscape) and (max-height:600px){[data-mode=coffre] .hud{width:170px}[data-mode=coffre] #annonce{gap:6px}}
+
+/* Le Sang-froid : un rond à tenir, des pièges autour */
+#sangfroid{display:none;position:relative;flex:1;overflow:hidden;touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;background:#6cc8ff radial-gradient(#fff5 26%,#0000 28%) 0 0/14px 14px}
+[data-mode=sangfroid]>.moitie,[data-mode=sangfroid]>.hud{display:none}[data-mode=sangfroid]>#sangfroid{display:block}
+#sangfroid .info{position:absolute;inset:max(10px,env(safe-area-inset-top)) 10px auto;z-index:4;width:fit-content;max-width:calc(100% - 20px);margin:0 auto;background:#ffd60a;border:3px solid #111;padding:4px 14px;text-align:center;font-size:19px;pointer-events:none;overflow-wrap:anywhere}
+#sangfroid .info:empty{display:none}
+.rond{position:absolute;top:0;left:0;aspect-ratio:1;border-radius:50%;background:#fff;border:7px solid #111;box-shadow:0 0 0 7px #ffd60a,0 0 0 12px #111;display:grid;place-items:center;pointer-events:none;will-change:transform}
+.rond svg{width:78%}.rond.tenu{background:#ffd60a;box-shadow:0 0 0 7px #7bd36b,0 0 0 12px #111}
+#sangfroid .message{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:70px 20px 20px;text-align:center;font-size:22px;pointer-events:none}
+#sangfroid .message h2{font-size:clamp(44px,14vmin,84px);color:#fff;-webkit-text-stroke:9px #111;paint-order:stroke fill}
+#sangfroid .message p{background:#fff;border:3px solid #111;padding:2px 12px}#sangfroid .message .gros{font:400 72px/1.1 Bangers,Impact,sans-serif}
+#sangfroid .message .btn{max-width:22rem;pointer-events:auto}
+.piege{position:absolute;inset:0;z-index:2;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;font-size:22px}
+.piege b{font:400 clamp(60px,20vmin,120px)/1 Bangers,Impact,sans-serif;color:#fff;-webkit-text-stroke:12px #111;paint-order:stroke fill}
+.piege span,.piege i{background:#fff;border:3px solid #111;padding:2px 12px;font-style:normal}
+.piege.cri{background:#e3202bd9;animation:boumin .2s cubic-bezier(.3,1.9,.5,1)}.piege.vert{background:#00a86bd9}
+.piege.eclair{background:#fff;animation:fondre 1.4s forwards}@keyframes fondre{30%{opacity:1}100%{opacity:0}}
+.piege.appel{inset:12% 6% auto;background:#111;border:5px solid #fff;padding:18px;color:#111;animation:secouer .12s 8}@keyframes secouer{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.piege.araignee svg{position:absolute;left:calc(var(--x) - 70px);top:calc(var(--y) - 240px);width:140px;animation:descendre 1.1s cubic-bezier(.3,1.4,.5,1)}@keyframes descendre{from{transform:translateY(-120vh)}}
+.piege.leurre b{position:absolute;left:var(--fx);top:var(--fy);transform:translate(-50%,-50%);width:150px;height:150px;border-radius:50%;border:7px solid #111;background:#ff1493;display:grid;place-items:center;font-size:58px}
+#sangfroid .message.haut{justify-content:flex-start;margin:0}#sangfroid .message.haut h2{font-size:44px}
