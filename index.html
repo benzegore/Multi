@@ -25,9 +25,31 @@
     <button class="btn prim" id="creer">Créer une salle</button>
     <button class="btn sec" id="rejoindre">Rejoindre une salle</button>
     <p class="etat" role="status"></p>
-    <button class="mini" id="installer" hidden>Installer le jeu</button>
-    <p id="aide-installer" hidden>Pour installer le jeu : bouton Partager, puis «&nbsp;Sur l'écran d'accueil&nbsp;».</p>
-    <button class="mini son">Son coupé</button>
+    <div class="petits">
+      <button class="mini" id="installer" hidden>Installer le jeu</button>
+      <button class="mini" id="partager">Partager le jeu</button>
+      <button class="mini son">Son coupé</button>
+    </div>
+  </div>
+</section>
+
+<section class="ecran" id="partage" hidden>
+  <div class="haut"><button class="mini" id="finpartage">Retour</button></div>
+  <h2>Pas encore le jeu ?</h2>
+  <p class="carte">Scanne avec l'appareil photo du téléphone pour installer Rush.</p>
+  <div class="carte affichette"><div id="qrjeu"></div><p id="lienjeu"></p></div>
+  <button class="btn sec" id="envoyer">Envoyer le lien</button>
+</section>
+
+<section class="ecran" id="installation" hidden>
+  <img src="icon-192.png" alt="" width="112" height="112">
+  <h2>Installe Rush</h2>
+  <div class="panneau">
+    <p id="pourquoi">Le jeu aura son icône sur ton écran, comme une application. C'est gratuit.</p>
+    <button class="btn prim" id="maintenant" hidden>Installer</button>
+    <ol id="etapes"></ol>
+    <button class="btn sec" id="jouer">Jouer sans installer</button>
+    <button class="mini" id="copier">Copier le lien</button>
   </div>
 </section>
 
@@ -107,6 +129,7 @@
 <script src="rush.js"></script>
 <script src="memory.js"></script>
 <script src="reflexe.js"></script>
+<script src="duel.js"></script>
 <script src="app.js"></script>
 <script src="installer.js"></script>
 </body>

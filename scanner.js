@@ -67,7 +67,8 @@ window.SCANNER = (() => {
         if (qr?.data) {
           const code = codeSalle(qr.data);
           if (code) { arreter(); return trouve(code); }
-          message("Ce QR code n'est pas celui d'une salle Rush.");
+          message(/[?&]installer\b/.test(qr.data) ? "Ce QR code sert à installer le jeu. Vise celui de la salle, chez l'hôte."
+            : "Ce QR code n'est pas celui d'une salle Rush.");
         }
       }
       minuteur = setTimeout(lire, 120);

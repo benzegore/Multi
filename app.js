@@ -61,7 +61,7 @@ function scanner() {
 }
 
 function ecran(nom) {
-  for (const e of ["accueil", "scan", "entree", "salle", "jeu", "fin"]) $(e).hidden = e !== nom;
+  for (const e of ["accueil", "partage", "installation", "scan", "entree", "salle", "jeu", "fin"]) $(e).hidden = e !== nom;
   scrollTo(0, 0);
 }
 function etat(texte) { document.querySelectorAll(".etat").forEach(e => { e.textContent = texte; }); }

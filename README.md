@@ -24,6 +24,9 @@ Les images restent sur l'appareil. L'appareil photo ne fonctionne qu'en https (c
 ## Installer le jeu sur un appareil
 - Android, Chrome ou Edge sur ordinateur : bouton « Installer le jeu » sur la page d'accueil.
 - iPhone, iPad : bouton Partager, puis « Sur l'écran d'accueil ».
+- Pour un joueur qui n'a pas le jeu : bouton « Partager le jeu », puis il scanne le QR code avec
+  l'appareil photo de son téléphone. Le lien (`?installer`) ouvre la page d'installation.
+  Ce QR code est différent de celui d'une salle (`?salon=CODE`), qui fait entrer dans une partie.
 
 Une connexion internet reste nécessaire pour jouer. Les mises à jour du dépôt arrivent
 à l'ouverture suivante, sans réinstaller.
