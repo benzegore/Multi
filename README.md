@@ -55,8 +55,8 @@ puis l'ajouter dans `index.html` avant `app.js` et dans la liste `FICHIERS` de `
 - `partage: true` : téléphones posés et partagés ; sinon chacun garde le sien.
 - `plateau: true` : le jeu s'affiche dans `#plateau` (plein écran) au lieu des deux moitiés.
 - `min` : nombre minimal de joueurs.
-- `reglages: { manches: 5 }` : réglages montrés à l'hôte (`duree`, `zones`, `manches`) et leur valeur de départ.
-  Ils arrivent dans `api.duree`, `api.zones`, `api.manches`.
+- `reglages: { manches: 5 }` : réglages montrés à l'hôte (`duree`, `zones`, `manches`, `points`) et leur valeur de départ.
+  Ils arrivent dans `api.duree`, `api.zones`, `api.manches`, `api.points`.
 - Tout ce qui est propre au jeu dans `style.css` se préfixe par `[data-mode=nom]`.
 
 ## Images de La Taupe

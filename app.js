@@ -126,7 +126,7 @@ function recevoir(m) {
     $("jeu").dataset.mode = m.mode;
     $("jeu").classList.toggle("plein", !!GAMES[m.mode].plateau);
     $("temps").textContent = m.mode === "rush" ? m.duree : "";
-    jeu = GAMES[m.mode].creer({ hote, moi, joueurs: m.joueurs, styles: STYLES, diffuser, ecran, zones: m.zones, manches: m.manches, duree: m.duree,
+    jeu = GAMES[m.mode].creer({ hote, moi, joueurs: m.joueurs, styles: STYLES, diffuser, ecran, zones: m.zones, manches: m.manches, duree: m.duree, points: m.points,
       presents: () => Object.keys(canal.presenceState()) });
     VEILLE.activer();
     // tous les téléphones suivent la même horloge, quel que soit leur retard réseau
@@ -229,8 +229,8 @@ $("renoncerregles").onclick = () => {
 // départ un peu dans le futur, le temps que le message arrive partout ; envoyé trois fois, au cas où il se perde
 function partir() {
   if (!regles || enCours) return;
-  const h = HORLOGE.heure(), { duree, zones, manches } = regles;
-  const depart = { type: "depart", r: regles.id, mode, duree, zones, manches, joueurs, h, a: h + 1000 };
+  const h = HORLOGE.heure(), { duree, zones, manches, points } = regles;
+  const depart = { type: "depart", r: regles.id, mode, duree, zones, manches, points, joueurs, h, a: h + 1000 };
   diffuser(depart);
   for (const d of [200, 450]) setTimeout(envoyer, d, { ...depart, h: h + d });
 }
@@ -274,7 +274,7 @@ $("lancer").onclick = () => {
   etat("");
   const duree = Math.min(300, Math.max(10, Number($("duree").value) || 30));
   const manches = Math.min(20, Math.max(3, Math.round(Number($("manches").value)) || 3));
-  regles = { id: Date.now(), duree, zones: Number($("zones").value), manches };
+  regles = { id: Date.now(), duree, zones: Number($("zones").value), manches, points: Number($("points").value) };
   prets = new Set();
   majRegles();            // affiche les règles sur tous les téléphones
 };

@@ -455,3 +455,41 @@ h2{font-size:40px;line-height:1}#info{background:#ffd60a;border:3px solid #111;w
 .rond svg{width:62%}.boule svg{width:130%}
 /* carte « tu es… » : place pour le scintillement à côté du pseudo */
 #monsymbole svg{width:82px;height:82px;margin:7px}@media(max-height:700px){#monsymbole svg{width:58px;height:58px;margin:5px}}@media(orientation:landscape) and (max-height:600px){#monsymbole svg{width:50px;height:50px;margin:4px}}
+
+/* Pas deux fois ! : les joueurs en haut, la carte tirée au milieu, sa main et ses boutons en bas */
+#plateau.doublon{gap:9px;padding:10px;justify-content:space-between;background:#ffd60a radial-gradient(#fff6 26%,#0000 28%) 0 0/14px 14px}
+.doublon>*{width:100%;max-width:30rem;flex:none}
+#plateau.doublon .barre{font-size:16px;min-height:38px}.doublon .barre p{background:#fff;border:3px solid #111;padding:1px 10px}
+.sieges{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.siege{position:relative;display:grid;grid-template-columns:34px minmax(0,1fr);align-items:center;gap:0 3px;padding:3px 4px;background:#fff;border:3px solid #111;border-bottom:7px solid var(--c);color:#111;font-size:12px;line-height:1.15;text-align:center;cursor:default}
+.siege svg{width:34px;height:34px}.siege b{font:400 25px/1 Bangers,Impact,sans-serif}
+.siege span,.siege i{grid-column:1/-1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-style:normal}.siege span{order:3}.siege i{order:4;font-size:11px}
+.siege.stop{background:#bfe8c4}.siege.saute{background:#e3202b;color:#fff}.siege:is(.stop,.saute) svg{opacity:.55}
+.siege.actif{outline:4px solid #111;outline-offset:-1px}
+.siege.toi span{-webkit-text-stroke:.075em currentColor}
+.siege.ciblable{cursor:pointer;animation:appel .7s ease-in-out infinite alternate}@keyframes appel{to{transform:scale(1.07);box-shadow:0 0 0 4px #1597e5}}
+.siege .contour,.choix-carte .contour{box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 9px var(--c)}
+.tapis{display:flex;align-items:center;justify-content:center;gap:16px;min-height:0;flex:0 1 auto!important}
+.carte-jeu{position:relative;width:var(--l,44px);height:calc(var(--l,44px)*1.4);flex:none;display:grid;place-items:center;align-content:center;background:radial-gradient(color-mix(in srgb,var(--k) 22%,#fff) 26%,#0000 28%) 0 0/9px 9px,#fff;border:3px solid #111;border-radius:calc(var(--l,44px)*.14);overflow:hidden}
+.carte-jeu b{font:400 calc(var(--l,44px)*.66)/1 Bangers,Impact,sans-serif;color:var(--k)}
+.carte-jeu.prime{background:#111}.carte-jeu.prime b{font-size:calc(var(--l,44px)*.5)}
+.carte-jeu.speciale{background:var(--k);color:#fff}.carte-jeu svg{width:calc(var(--l,44px)*.56);height:calc(var(--l,44px)*.56)}.carte-jeu small{font:400 calc(var(--l,44px)*.24)/1.1 Bangers,Impact,sans-serif}
+.carte-jeu.dos{background:repeating-linear-gradient(45deg,#1597e5 0 8px,#6cc8ff 8px 16px)}.carte-jeu.dos b{color:#fff;-webkit-text-stroke:5px #111;paint-order:stroke fill}
+.carte-jeu.trou{background:#fff5;border-style:dashed}
+.carte-jeu.fatale{background:#111;--k:#ff5a4d!important}
+.carte-jeu.neuve{animation:donne .32s cubic-bezier(.3,1.5,.5,1)}@keyframes donne{from{transform:translateY(-60px) rotate(-25deg) scale(.4)}}
+.tirage-carte{--l:min(96px,13dvh);filter:drop-shadow(5px 5px 0 #111)}
+.annonce-carte{flex:0 1 auto;min-width:9rem;background:#fff;border:4px solid #111;padding:6px 12px;font-size:20px;line-height:1.15;overflow-wrap:anywhere}
+.mamain{--l:min(46px,calc((100vw - 20px - 24px - 30px)/7));background:#fff;border:4px solid #111;padding:6px 8px;display:grid;gap:6px;justify-items:center}
+.mamain.saute{background:#ffb5ae}.mamain.stop{background:#bfe8c4}
+.mamain p{font-size:17px;line-height:1.1}.mamain p b{font:400 25px/1 Bangers,Impact,sans-serif}
+.mamain>div{display:flex;justify-content:center;gap:5px}.mamain .petite{--l:36px}
+.choix-carte{min-height:66px;display:flex;align-items:center;justify-content:center;gap:12px}
+#plateau .choix-carte .btn{position:relative;flex:1;min-width:0;min-height:60px}.choix-carte .prim{transform:none}
+.choix-carte .btn:disabled:not(.choisi){opacity:.35}.choix-carte .btn.choisi{opacity:1}
+.consigne-carte{background:#111;color:#fff;padding:6px 16px;font-size:19px;line-height:1.2;overflow-wrap:anywhere}
+.serre .siege{grid-template-columns:26px minmax(0,1fr);padding:1px 3px;border-width:2px;border-bottom-width:5px;font-size:11px;line-height:1.1}.serre .siege svg{width:26px;height:26px}.serre .siege b{font-size:20px}
+.serre .siege i{font-size:10px}
+@media(max-height:700px){#plateau.doublon{gap:6px;padding:6px 10px}.tirage-carte{--l:min(66px,11dvh)}.annonce-carte{font-size:17px}.serre .tirage-carte{--l:50px}.serre .sieges{gap:4px}.serre .annonce-carte{font-size:16px;padding:3px 10px}.mamain{padding:4px 8px;gap:4px}.choix-carte{min-height:56px}#plateau .choix-carte .btn{min-height:52px;padding:6px}.consigne-carte{font-size:16px}}
+@media(orientation:landscape) and (max-height:600px){#jeu.plein>#plateau.doublon{display:grid;grid-template:auto auto minmax(0,1fr) auto/minmax(0,1fr) minmax(0,1fr);gap:6px 12px;align-items:center;justify-items:center}
+.doublon .barre{grid-area:1/2}.doublon .sieges{grid-area:1/1/5/2;align-self:center}.doublon .tapis{grid-area:3/2}.doublon .mamain{grid-area:2/2}.doublon .choix-carte{grid-area:4/2}.doublon .tirage-carte{--l:52px}.mamain{--l:min(40px,calc((50vw - 60px)/7))}}
