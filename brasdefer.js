@@ -1,4 +1,4 @@
-// Bras de fer : tournoi à élimination. Deux joueurs tapent chacun sur leur téléphone pour tirer la corde,
+// Tir à la corde : tournoi à élimination. Deux joueurs tapent chacun sur leur téléphone pour tirer la corde,
 // les autres regardent. Chaque téléphone compte ses tapes par tranches de 250 ms et n'envoie que le compte :
 // tout le monde rejoue la même corde, et le retard du réseau ne change pas le vainqueur.
 (() => {
@@ -26,7 +26,7 @@
   }
 
   GAMES.brasdefer = {
-    name: "Bras de fer",
+    name: "Tir à la corde",
     plateau: true,
     min: 2,
     consigne: "Garde ton téléphone en main. À ton match, tape le plus vite possible !",

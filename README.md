@@ -21,6 +21,11 @@ grouper les messages d'un nouveau jeu, et éviter de lancer deux salles de 16 en
 « Rejoindre une salle » ouvre l'appareil photo et lit le QR code affiché chez l'hôte.
 Les images restent sur l'appareil. L'appareil photo ne fonctionne qu'en https (cas de GitHub Pages).
 
+## Voir les parties en cours
+Ouvrir `admin.html` à la suite de l'adresse du jeu. La page montre en direct les parties en cours, les salles
+ouvertes, le jeu et le nombre de joueurs de chacune, sans pseudo ni code de salle. Aucun lien du jeu n'y mène, mais elle n'est
+pas protégée : toute personne qui a l'adresse peut l'ouvrir. L'hôte signale sa salle avec `suivi.js`.
+
 ## Installer le jeu sur un appareil
 - Android, Chrome ou Edge sur ordinateur : bouton « Installer le jeu » sur la page d'accueil.
 - iPhone, iPad : bouton Partager, puis « Sur l'écran d'accueil ».

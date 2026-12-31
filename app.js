@@ -1,9 +1,5 @@
 const $ = id => document.getElementById(id);
-const STYLES = [["#e8192c","★"],["#1e88ff","❄"],["#ff1493","✿"],["#ff8c00","☀"],
-                ["#7b2ff7","♦"],["#00a86b","♣"],["#e0b000","♥"],["#00b8c4","●"],
-                // à partir du 9e joueur
-                ["#a6e800","⚡"],["#8e0f4f","☾"],["#b8d8ff","✚"],["#8a4b1c","♛"],
-                ["#5c6470","🐟"],["#ffb3a0","🍄"],["#6b7a1a","⧗"],["#a03ac0","🐱"]];
+const STYLES = DESSINS.teintes.map(t => [t]);   // une couleur par joueur, 16 joueurs au plus
 const moi = Math.random().toString(36).slice(2, 10);
 let canal, pseudo = "", hote = false, joueurs = [], enCours = false, jeu, mode = "rush";
 
@@ -75,6 +71,7 @@ function scanner() {
 
 function ecran(nom) {
   for (const e of ["accueil", "partage", "installation", "scan", "entree", "salle", "regles", "jeu", "fin"]) $(e).hidden = e !== nom;
+  SUIVI.ecran(nom);
   scrollTo(0, 0);
 }
 function etat(texte) { document.querySelectorAll(".etat").forEach(e => { e.textContent = texte; }); }
@@ -83,6 +80,7 @@ function compte(n) {
   $("compte").innerHTML = `<span>${n || ""}</span>`;
   if (n) SONS.jouer(n === 1 ? 660 : 440);
 }
+const JEU_VIDE = $("jeu").innerHTML;
 function envoyer(msg) { canal.send({ type: "broadcast", event: "m", payload: msg }); }
 // envoie à tous, y compris à soi-même
 function diffuser(msg) {
@@ -113,7 +111,7 @@ function afficherAttente() {
 
 function recevoir(m) {
   if (HORLOGE.recevoir(m)) return;
-  if (m.type === "joueurs") { if (m.v < annonce) return; annonce = m.v; joueurs = m.liste; mode = m.mode; afficherAttente(); suivreRegles(m); }
+  if (m.type === "joueurs") { if (m.v < annonce) return; annonce = m.v; joueurs = m.liste; mode = m.mode; SUIVI.salle(GAMES[mode].name, joueurs.length); afficherAttente(); suivreRegles(m); }
   else if (m.type === "pret") { if (regles?.id === m.r) { prets.add(m.id); afficherPrets(); } }
   else if (m.type === "depart") {
     if (m.a === dernierDepart || !m.joueurs.some(j => j.id === moi)) return;   // envoyé plusieurs fois
@@ -122,6 +120,9 @@ function recevoir(m) {
     regles = null;
     reglesFinies = m.r;
     ecran("jeu");
+    // aucun reste du jeu précédent (tuiles, classes, éléments ajoutés)
+    $("jeu").innerHTML = JEU_VIDE;
+    delete $("jeu").dataset.equipe;
     $("jeu").dataset.mode = m.mode;
     $("jeu").classList.toggle("plein", !!GAMES[m.mode].plateau);
     $("temps").textContent = m.mode === "rush" ? m.duree : "";
@@ -184,6 +185,15 @@ function montrerRegles(r) {
   const g = GAMES[mode], liste = g.regles || [g.consigne];
   $("titreregles").textContent = g.name;
   $("postes").textContent = g.partage ? "Posez tous les téléphones sur la table." : "Chacun garde son téléphone en main.";
+  // chacun son téléphone : le joueur voit quel symbole est le sien
+  const j = monStyle(), symbole = $("monsymbole");
+  symbole.hidden = !!g.partage || !j;
+  $("postes").hidden = !symbole.hidden;
+  if (j) {
+    symbole.style.setProperty("--c", STYLES[j.c][0]);
+    symbole.querySelector("span").innerHTML = DESSINS.badge(j.c);
+    symbole.querySelector("b").textContent = DESSINS.nom(j);
+  }
   $("listeregles").replaceChildren(...(typeof liste === "function" ? liste(r) : liste).map(texte => {
     const li = document.createElement("li"), p = document.createElement("p");
     p.textContent = texte;
@@ -229,8 +239,8 @@ function connecter(code) {
   if (!window.supabase || !CONFIG.url || !CONFIG.key) return etat("Supabase non chargé ou config.js incomplet.");
   $("creer").disabled = $("rejoindre").disabled = true;
   etat("Connexion…");
-  canal = supabase.createClient(CONFIG.url, CONFIG.key)
-    .channel("rush:" + code, { config: { presence: { key: moi } } });
+  const client = supabase.createClient(CONFIG.url, CONFIG.key);
+  canal = client.channel("rush:" + code, { config: { presence: { key: moi } } });
   canal
     .on("broadcast", { event: "m" }, ({ payload }) => recevoir(payload))
     .on("presence", { event: "sync" }, () => { if (hote) majJoueurs(); })
@@ -241,6 +251,7 @@ function connecter(code) {
         etat("");
         if (entre) return;   // reconnexion : garder l'écran en cours
         entre = true;
+        if (hote) SUIVI.demarrer(client);   // pour admin.html
         if (!regles) ecran("salle");
         afficherAttente();
         $("codesalle").textContent = code;

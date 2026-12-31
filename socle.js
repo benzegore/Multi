@@ -59,14 +59,14 @@ window.SOCLE = ({ hote, moi, joueurs, styles, diffuser, ecran, presents }) => {
       `<li style="--c:${s.teinte(l.id)}" class="${l.classe || ""}${l.id === moi ? " toi" : ""}">${s.badge(l.id)}` +
       `<span><b>${s.nom(l.id)}</b>${l.info ?? ""}</span><strong>${l.gain ?? ""}</strong>` +
       (l.total === undefined ? "" : `<em>Total <b>${l.total}</b></em>`) + "</li>").join("") + "</ol>",
-    // lignes déjà triées : { id, rang, pts, unite } ; ou { c, nom, … } pour une équipe
+    // lignes déjà triées : { id, rang, pts, unite } ; ou { c, nom, toi, … } pour une équipe (toi : celle de ce téléphone)
     fin(titre, lignes) {
       s.arreter();
       document.getElementById("verdict").textContent = titre;
       document.getElementById("classement").innerHTML = lignes.map((l, k) => {
         const c = l.id ? s.couleur(l.id) : l.c;
-        return `<li class="r${k + 1}" style="--c:${styles[c][0]};--r:${k}"><b class="rang">${l.rang}</b>` +
-          `<span class="perso">${DESSINS.badge(c)}</span><span class="nom">${l.id ? s.nom(l.id) : l.nom}</span>` +
+        return `<li class="r${k + 1}${l.id === moi || l.toi ? " toi" : ""}" style="--c:${l.id ? styles[c][0] : COULEURS[c]};--r:${k}"><b class="rang">${l.rang}</b>` +
+          `<span class="perso">${l.id ? DESSINS.badge(c) : DESSINS.badgeEquipe(c)}</span><span class="nom">${l.id ? s.nom(l.id) : l.nom}</span>` +
           `<b class="pts">${l.pts}${l.unite ? `<small>${l.unite}</small>` : ""}</b></li>`;
       }).join("");
       ecran("fin");
@@ -80,6 +80,7 @@ window.SOCLE = ({ hote, moi, joueurs, styles, diffuser, ecran, presents }) => {
       return [l[1]?.rang === 1 ? "Égalité !" : s.gagnant(l[0].id), l];
     },
     sortie(titre, texte) {
+      SUIVI.arretee();
       s.arreter();
       s.afficher("info", `<h2>${titre}</h2><p>${texte}</p><button class="btn prim">Retour à la salle</button>`);
       zone.querySelector("button").onclick = () => window.retourSalle();

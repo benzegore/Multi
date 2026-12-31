@@ -25,10 +25,10 @@
     name: "Duel",
     min: 2,
     partage: true,
-    consigne: "À ton duel, touche ta couleur dès qu'elle s'allume.",
+    consigne: "À ton duel, touche ton animal dès qu'il apparaît.",
     regles: [
-      "Deux joueurs s'affrontent. Leurs deux couleurs s'allument en même temps, sans prévenir.",
-      "Le premier qui touche sa couleur gagne la manche. Si tu touches celle de l'autre, elle compte pour lui.",
+      "Deux joueurs s'affrontent. Leurs deux animaux apparaissent en même temps, sans prévenir.",
+      "Le premier qui touche son animal gagne la manche. Si tu touches celui de l'autre, il compte pour lui.",
       "Il faut 2 manches pour gagner le duel. Le perdant est éliminé.",
       "On continue jusqu'à la finale."
     ],
@@ -70,6 +70,7 @@
         $("qui").innerHTML = `${badge(a)}<b>${score[a]} - ${score[b]}</b>${badge(b)}`;
       }
       function sortie(titre, texte) {
+        SUIVI.arretee();
         vider();
         plein("", `<h2>${titre}</h2><p>${texte}</p><button class="btn prim">Retour à la salle</button>`);
         $("annonce").querySelector("button").onclick = () => { vider(); window.retourSalle(); };
@@ -142,7 +143,7 @@
         const premier = m.classement[0].id;
         $("verdict").textContent = DESSINS.nom(joueur(premier)) + " remporte la finale !";
         $("classement").innerHTML = m.classement.map((l, k) =>
-          `<li class="r${k + 1}" style="--c:${styles[couleur(l.id)][0]};--r:${k}"><b class="rang">${l.rang}</b>` +
+          `<li class="r${k + 1}${l.id === moi ? " toi" : ""}" style="--c:${styles[couleur(l.id)][0]};--r:${k}"><b class="rang">${l.rang}</b>` +
           `<span class="perso">${badge(l.id)}</span><span class="nom">${nom(l.id)}</span>` +
           `<b class="pts">${l.duels}<small>${l.duels > 1 ? "duels gagnés" : "duel gagné"}</small></b></li>`).join("");
         ecran("fin");

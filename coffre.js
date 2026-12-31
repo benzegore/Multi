@@ -105,7 +105,7 @@
       }
       function montrerPas(m) {
         if (!courant || m.n !== courant.n || !ouvert) return;
-        if (m.tel === moi && !m.faute) DESSINS.scintiller(cases[m.i], 5);
+        if (m.tel === moi && !m.faute) DESSINS.scintiller(cases[m.i], "#00a86b");
         if (m.k < applique) return;
         applique = m.k;
         if (m.faute) {

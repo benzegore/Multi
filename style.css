@@ -402,7 +402,7 @@ h2{font-size:40px;line-height:1}#info{background:#ffd60a;border:3px solid #111;w
 .tirage>div{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px;background:#fff;border:3px solid #111;padding:2px 6px}.tirage b{font:400 26px/1 Bangers,Impact,sans-serif;margin-right:4px}
 .tirage svg{width:28px}.tirage .bon{background:#7bd36b}.tirage .double{opacity:.6}.tirage .double b{text-decoration:line-through}
 
-/* Bras de fer */
+/* Tir à la corde (brasdefer.js) */
 #plateau.bras{background:#ff8c42 radial-gradient(#fff4 26%,#0000 28%) 0 0/14px 14px;touch-action:none}
 .arene{position:relative;width:100%;max-width:34rem;padding:14px 0;overflow:hidden;background:#fff8;border:5px solid #111}
 .arene i{position:absolute;inset:0 auto 0 calc(50% - 3px);width:6px;background:#111}
@@ -435,3 +435,23 @@ h2{font-size:40px;line-height:1}#info{background:#ffd60a;border:3px solid #111;w
 .tapes{font-size:22vmin;position:absolute;right:20px;bottom:8px}}
 @media(max-height:700px){#plateau.liste:has(.dense){gap:6px;padding:8px}#plateau.liste:has(.dense) :is(.elus svg,.vignette){width:min(19vmin,9dvh)}#plateau.question:has(.dense) h2{font-size:26px}.tirage svg{width:22px}.tirage b{font-size:20px}}
 @media(max-height:700px){#fin:has(li:nth-child(6)){padding-top:8px;padding-bottom:8px;gap:7px}}
+
+/* Résultats : Safari étire un svg sans taille fixe dans une grille, donc largeur ET hauteur en pixels */
+.tableau li>svg{width:44px;height:44px}.tableau.dense li>svg{width:26px;height:26px}
+#reflexe li>svg{width:46px;height:46px}#reflexe.dense li>svg{width:28px;height:28px}
+@media(max-height:680px){#reflexe li>svg{width:36px;height:36px}#reflexe.dense li>svg{width:28px;height:28px}}
+/* « ce qui scintille, c'est moi » (salle, règles, résultats). La couleur du symbole ne change pas : elle sert à le reconnaître.
+   Le joueur de ce téléphone : son symbole scintille, son nom est plus gras (la police n'a qu'une graisse, d'où le contour) */
+@keyframes scintille{0%,100%{transform:none;filter:drop-shadow(0 0 0 #fff)}35%{transform:scale(1.14) rotate(-7deg);filter:brightness(1.1) drop-shadow(0 0 3px #fff) drop-shadow(0 0 9px #fff)}65%{transform:scale(.96) rotate(4deg);filter:drop-shadow(0 0 0 #fff)}}
+:is(.tableau,#reflexe) li.toi>svg,#classement .toi .perso svg,#badge svg,#groupe .toi svg,#monsymbole svg{animation:scintille 1.1s ease-in-out infinite;transform-origin:center;overflow:visible}
+:is(.tableau,#reflexe) li.toi>span:first-of-type b,#classement .toi .nom,#groupe .toi span{-webkit-text-stroke:.075em currentColor;letter-spacing:.025em}
+#classement .nom{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+:is(.tableau,#reflexe) li.toi>svg,#groupe .toi svg,#monsymbole svg{animation-name:scintille-or}@keyframes scintille-or{0%,100%{transform:none;filter:drop-shadow(0 0 0 #ffb800)}35%{transform:scale(1.14) rotate(-7deg);filter:brightness(1.1) drop-shadow(0 0 2px #ffd60a) drop-shadow(0 0 7px #ffb800)}65%{transform:scale(.96) rotate(4deg);filter:drop-shadow(0 0 0 #ffb800)}}
+
+
+/* Dessin mystère : le mot remplace le texte du bouton tant que le doigt est posé, sans déplacer la feuille */
+.dessin .revoir{flex:1;min-width:0;height:44px;padding:0 10px;font-size:19px;touch-action:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-touch-callout:none}.dessin .revoir.vu{background:#111;color:#fff}
+/* Animaux des joueurs : tuile carrée. Elle doit tenir dans le rond du Sang-froid et de L'Équilibriste */
+.rond svg{width:62%}.boule svg{width:130%}
+/* carte « tu es… » : place pour le scintillement à côté du pseudo */
+#monsymbole svg{width:82px;height:82px;margin:7px}@media(max-height:700px){#monsymbole svg{width:58px;height:58px;margin:5px}}@media(orientation:landscape) and (max-height:600px){#monsymbole svg{width:50px;height:50px;margin:4px}}

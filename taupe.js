@@ -92,7 +92,7 @@
           const b = dehors[i];
           if (!b) return;
           compte[b.h ? "herissons" : "taupes"]++;
-          if (!b.h) DESSINS.scintiller(el, EQUIPES[manche].c);
+          if (!b.h) DESSINS.scintiller(el, EQUIPES[manche].teinte);
           navigator.vibrate?.(b.h ? [60, 40, 60] : 40);
           SONS.jouer(b.h ? 150 : 660);
           rentrer(i, true);

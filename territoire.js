@@ -5,7 +5,7 @@
   const EQUIPES = 7000;          // affichage des équipes avant de jouer
   const FIGE = 600;              // une zone prise ne peut pas être reprise tout de suite
   const GRACE = 1500;            // temps laissé aux derniers états pour arriver chez l'hôte
-  const NOMS = ["Les Rouges", "Les Bleus"];   // couleurs 0 et 1 de STYLES
+  const NOMS = ["Les Rouges", "Les Bleus"];   // formes simples 0 et 1 de dessins.js, pour ne pas les confondre avec les animaux des joueurs
 
   GAMES.territoire = {
     name: "Territoire",
@@ -23,17 +23,17 @@
     creer(api) {
       const s = SOCLE(api);
       const duree = api.duree;
-      let etats = {}, miennes = [], enJeu = false, envoye = "";
+      let etats = {}, monEquipe, miennes = [], enJeu = false, envoye = "";
 
       const score = () => Object.values(etats).flat().reduce((t, e) => { t[e]++; return t; }, [0, 0]);
       function montrerScore() {
         const [r, b] = score();
         const el = s.zone.querySelector(".score");
-        if (el) el.innerHTML = `${DESSINS.badge(0)}<b>${r}</b><b>${b}</b>${DESSINS.badge(1)}`;
+        if (el) el.innerHTML = `${DESSINS.badgeEquipe(0)}<b>${r}</b><b>${b}</b>${DESSINS.badgeEquipe(1)}`;
       }
       function peindre(el, e) {
         el.style.setProperty("--c", COULEURS[e]);
-        el.innerHTML = DESSINS.cible(e);
+        el.innerHTML = DESSINS.cibleEquipe(e);
       }
       // état complet, donc un message perdu est rattrapé par le suivant
       function envoyer(dernier) {
@@ -65,7 +65,7 @@
           equipes(m) {
             etats = { ...m.depart };
             miennes = [...(m.depart[s.moi] || [])];
-            const mienne = m.equipes[0].includes(s.moi) ? 0 : 1;
+            const mienne = monEquipe = m.equipes[0].includes(s.moi) ? 0 : 1;
             s.afficher("equipes", m.equipes.map((ids, e) => `<div style="--c:${COULEURS[e]}"><h2>${NOMS[e]}</h2><ul${ids.length > 4 ? ' class="dense"' : ""}>` +
               ids.map(id => `<li>${s.badge(id)}<span>${s.nom(id)}</span></li>`).join("") + "</ul></div>").join("") +
               `<p>${DESSINS.nomHtml(s.joueur(s.moi))}, tu joues avec ${NOMS[mienne].toLowerCase()}. Pose ton téléphone.</p>`);
@@ -84,7 +84,7 @@
                   miennes[i] = 1 - miennes[i];
                   etats[s.moi] = [...miennes];
                   peindre(el, miennes[i]);
-                  DESSINS.scintiller(el, miennes[i]);
+                  DESSINS.scintiller(el, COULEURS[miennes[i]]);
                   navigator.vibrate?.(40);
                   SONS.jouer(miennes[i] ? 660 : 550);
                   montrerScore();
@@ -106,7 +106,7 @@
           fin(m) {
             enJeu = false;
             const [r, b] = m.score, ordre = b > r ? [1, 0] : [0, 1];
-            s.fin(r === b ? "Égalité !" : NOMS[ordre[0]] + " gagnent !", ordre.map((e, k) => ({ c: e, nom: NOMS[e], pts: m.score[e], unite: m.score[e] > 1 ? "zones" : "zone", rang: r === b ? 1 : k + 1 })));
+            s.fin(r === b ? "Égalité !" : NOMS[ordre[0]] + " gagnent !", ordre.map((e, k) => ({ c: e, toi: e === monEquipe, nom: NOMS[e], pts: m.score[e], unite: m.score[e] > 1 ? "zones" : "zone", rang: r === b ? 1 : k + 1 })));
           }
         },
         autres(m) {

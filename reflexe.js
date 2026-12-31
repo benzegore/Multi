@@ -136,7 +136,7 @@
           premier.id === moi ? "Tu gagnes la partie !" : DESSINS.nom(joueur(premier.id)) + " gagne la partie !";
         $("classement").innerHTML = classement.map((l, r) => {
           const k = couleur(l.id), rang = 1 + classement.filter(x => x.total > l.total).length;
-          return `<li class="r${r + 1}" style="--c:${styles[k][0]};--r:${r}"><b class="rang">${rang}</b>` +
+          return `<li class="r${r + 1}${l.id === moi ? " toi" : ""}" style="--c:${styles[k][0]};--r:${r}"><b class="rang">${rang}</b>` +
             `<span class="perso">${DESSINS.badge(k)}</span>` +
             `<span class="nom">${DESSINS.nomHtml(joueur(l.id))}</span><b class="pts">${total(l.total)}</b></li>`;
         }).join("");

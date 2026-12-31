@@ -40,7 +40,7 @@ GAMES.rush = {
   name: "Rush (vitesse)",
   partage: true,
   reglages: { duree: 30 },
-  consigne: "Touche seulement ta couleur.",
+  consigne: "Touche seulement ton animal.",
   regles: [
     "Des symboles apparaissent sur tous les téléphones.",
     "Touche seulement les tiens, sur n'importe quel téléphone : +1 point.",
@@ -135,7 +135,7 @@ GAMES.rush = {
         second && second.pts === premier.pts ? "Égalité !" :
         premier.id === moi ? "Tu gagnes la manche !" : DESSINS.nom(premier) + " gagne la manche !";
       document.getElementById("classement").innerHTML = classement.map((j, r) =>
-        `<li class="r${r + 1}" style="--c:${styles[j.c][0]};--r:${r}"><b class="rang">${r + 1}</b>` +
+        `<li class="r${r + 1}${j.id === moi ? " toi" : ""}" style="--c:${styles[j.c][0]};--r:${r}"><b class="rang">${r + 1}</b>` +
         `<span class="perso">${DESSINS.badge(j.c)}</span>` +
         `<span class="nom">${DESSINS.nomHtml(j)}</span><b class="pts">${j.pts}</b></li>`).join("");
       ecran("fin");

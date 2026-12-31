@@ -169,6 +169,7 @@
         navigator.vibrate?.(0);
       }
       function sortie(titre, texte) {
+        SUIVI.arretee();
         arreter();
         piege.hidden = true;
         dire(`<h2>${titre}</h2><p>${texte}</p><button class="btn prim">Retour à la salle</button>`);
@@ -384,7 +385,7 @@
           premiers[0].id === moi ? "Tu gagnes la partie\u00a0!" : DESSINS.nom(joueur(premiers[0].id)) + " gagne la partie !";
         $("classement").innerHTML = m.classement.map((l, r) => {
           const c = joueur(l.id).c;
-          return `<li class="r${r + 1}" style="--c:${styles[c][0]};--r:${r}"><b class="rang">${l.rang}</b><span class="perso">${DESSINS.badge(c)}</span>` +
+          return `<li class="r${r + 1}${l.id === moi ? " toi" : ""}" style="--c:${styles[c][0]};--r:${r}"><b class="rang">${l.rang}</b><span class="perso">${DESSINS.badge(c)}</span>` +
             `<span class="nom">${nom(l.id)}</span><b class="pts">${(l.ms / 1000).toFixed(1).replace(".", ",")}<span style="font-size:.5em"> s</span></b></li>`;
         }).join("");
         zone.remove();

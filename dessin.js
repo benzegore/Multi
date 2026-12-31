@@ -13,6 +13,7 @@
   const PAS = 7;                              // distance minimale entre deux points
   const REPRISE = 160;                        // entiers déjà envoyés, renvoyés avec chaque paquet au cas où un se perde
   const ENCRES = ["#111111", "#e8192c", "#1e88ff", "#00a86b", "#ffc400", "#8a4b1c", "#ff7ab8", "#ffffff"];
+  const VU = 1200;                            // durée minimale d'affichage du mot revu
   const GOMME = ENCRES.length - 1;
   const PROPOSITIONS = 12;
 
@@ -105,10 +106,24 @@ dormir,manger,courir,nager,danser,chanter,pleurer,rire,pêcher,lire,sauter,tombe
 
       // ---- le dessinateur ----
       function dessiner(m) {
-        s.afficher("dessin auteur", `<div class="barre"><p>Dessine : <b>${m.mot}</b></p><b class="chiffre"></b></div><div class="feuille"><canvas></canvas></div>` +
+        s.afficher("dessin auteur", `<div class="barre"><button class="mini revoir">Revoir le mot</button><b class="chiffre"></b></div><div class="feuille"><canvas></canvas></div>` +
           `<div class="outils"><div class="encres">${ENCRES.map((e, i) => `<button style="--e:${e}" aria-label="${i === GOMME ? "Gomme" : "Couleur " + (i + 1)}"${i ? "" : ' class="choisi"'}>${i === GOMME ? "Gomme" : ""}</button>`).join("")}</div>` +
           `<div class="actions"><button class="mini">Annuler le trait</button><button class="mini">Tout effacer</button></div></div>`);
         s.rebours(s.zone.querySelector(".chiffre"), m.terme);
+        // le mot n'est visible que doigt posé (VU ms au moins) : les voisins ne doivent pas le lire
+        const revoir = s.zone.querySelector(".revoir"), cacher = () => { revoir.textContent = "Revoir le mot"; revoir.classList.remove("vu"); };
+        let montre = 0, masque;
+        revoir.onpointerdown = e => {
+          e.preventDefault();
+          clearTimeout(masque);
+          montre = performance.now();
+          revoir.textContent = m.mot;
+          revoir.classList.add("vu");
+          try { revoir.setPointerCapture(e.pointerId); } catch {}
+        };
+        revoir.onpointerup = revoir.onpointercancel = () => { clearTimeout(masque); masque = setTimeout(cacher, Math.max(0, montre + VU - performance.now())); };
+        revoir.oncontextmenu = e => e.preventDefault();
+        revoir.onclick = e => { if (!e.detail) { revoir.onpointerdown(e); revoir.onpointerup(); } };      // clavier
         const toile = ouvrir();
         let encre = 0, doigt = null, dernier, envoye = 0, versionEnvoyee = 0, calme = 0;
         trace = []; version = 0;
@@ -239,7 +254,7 @@ dormir,manger,courir,nager,danser,chanter,pleurer,rire,pêcher,lire,sauter,tombe
             courant = m;
             trace = []; version = 0; pinceau = null;
             const mien = m.auteur === s.moi;
-            s.afficher("info", `<p>Dessin ${m.n} / ${total}</p>` + (mien ? `<h2>À toi de dessiner !</h2><p>Ton mot secret :</p><h2 class="mot">${m.mot}</h2><p>Cache ton écran.</p>` :
+            s.afficher("info", `<p>Dessin ${m.n} / ${total}</p>` + (mien ? `<h2>À toi de dessiner !</h2><p>Retiens ton mot secret :</p><h2 class="mot">${m.mot}</h2><p>Cache ton écran.</p>` :
               `<div class="porteur">${s.badge(m.auteur)}</div><h2>${s.nom(m.auteur)} dessine</h2><p>Prépare-toi à deviner.</p>`));
             SONS.jouer(440, 554);
             s.plan(m.debut, () => { if (mien) dessiner(m); else deviner(m); });
