@@ -74,7 +74,7 @@ function ecran(nom, victoire) {
   for (const e of ["accueil", "partage", "installation", "scan", "entree", "salle", "regles", "jeu", "fin"]) $(e).hidden = e !== nom;
   SUIVI.ecran(nom);
   scrollTo(0, 0);
-  if (nom === "fin") FETE.fin(victoire, joueurs.length, !!GAMES[mode].partage);
+  if (nom === "fin") FETE.fin(victoire, joueurs.length);
   else FETE.arreter();
 }
 function etat(texte) { document.querySelectorAll(".etat").forEach(e => { e.textContent = texte; }); }
@@ -240,7 +240,7 @@ $("renoncerregles").onclick = () => {
 function partir() {
   if (!regles || enCours) return;
   const h = HORLOGE.heure(), { duree, zones, manches, points } = regles;
-  const depart = { type: "depart", r: regles.id, mode, duree, zones, manches, points, joueurs, h, a: h + 1000 };
+  const depart = { type: "depart", r: regles.id, mode, duree, zones, manches, points, joueurs: joueurs.slice(0, GAMES[mode].max), h, a: h + 1000 };
   diffuser(depart);
   for (const d of [200, 450]) setTimeout(envoyer, d, { ...depart, h: h + d });
 }
@@ -281,6 +281,8 @@ function connecter(code) {
 $("lancer").onclick = () => {
   const min = GAMES[$("mode").value].min || 1;
   if (joueurs.length < min) return etat(`Il faut au moins ${min} joueurs.`);
+  const max = GAMES[$("mode").value].max || STYLES.length;
+  if (joueurs.length > max) return etat(`Ce jeu se joue à ${max} au plus, vous êtes ${joueurs.length}.`);
   etat("");
   const duree = Math.min(300, Math.max(10, Number($("duree").value) || 30));
   const manches = Math.min(20, Math.max(3, Math.round(Number($("manches").value)) || 3));

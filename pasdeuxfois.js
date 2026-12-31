@@ -4,12 +4,12 @@
 (() => {
   const DECIDER = 25000;                      // sans réponse : le joueur s'arrête, ou la cible est tirée au sort
   const ABSENT = 1200;                        // joueur déconnecté : même chose, presque tout de suite
-  const BILAN = n => n > 8 ? 11000 : 8000;
+  const BILAN = 8000;
   const MUETTES = 2;                          // manches de suite sans aucune réponse : plus personne ne joue
   // temps de lecture d'une carte avant la suite ; les plus fréquentes passent vite
   const PAUSES = { pioche: 700, arrete: 500, bonus: 1000, joker: 1300, special: 1300, offert: 1500, perdu: 1500,
                    sauve: 2000, saute: 1800, sort: 1500, trois: 1300, differe: 1100, sept: 2200, vide: 2000 };
-  const COULEUR = ["#5c6470","#a03ac0","#1597e5","#00a86b","#ff8c00","#e3202b","#7b2ff7","#00a0ac","#d81b7a","#6b7a1a","#8a4b1c","#1a56c4","#b3000c"];
+  const COULEUR = ["#6b7280","#b5179e","#0077c8","#00915a","#f3722c","#d62828","#6a35d9","#00939c","#e0447c","#5f7a12","#8a4b1c","#2446b8","#a4133c"];
   const SPECIALES = { stop: "Sortie", trois: "Triplette", joker: "Joker" };
 
   // 94 cartes : douze 12, onze 11… un seul 1, un 0 ; six bonus ; trois de chaque spéciale
@@ -124,34 +124,72 @@
     }
   }
 
-  // ---- dessins ----
-  const PICTOS = {
-    stop: '<path d="M4 3h9v4h-3v10h3v4H4z"/><path d="m14 7 7 5-7 5v-3.500H9v-3h5z"/>',
-    trois: '<rect x="1.500" y="6" width="8" height="12" rx="1.500" transform="rotate(-14 5.500 12)"/><rect x="14.500" y="6" width="8" height="12" rx="1.500" transform="rotate(14 18.500 12)"/><rect x="7.500" y="4" width="9" height="14" rx="1.500" stroke="#111" stroke-width="1.500"/>',
-    joker: '<path d="M12 21.500C5 17.500 3 13 3 5.500 7 5.500 10 4.500 12 2.500c2 2 5 3 9 3 0 7.500-2 12-9 16z"/>'
+  // ---- dessins : cartes rétro, cadre orné et fond crème ; dessinées dans une case de 100 × 140 ----
+  // Sous 56 px de large, style.css échange les parties .grande et .menue : gros chiffre, sans le mot.
+  const ENCRE = "#231942", CREME = "#fff3d0";
+  const LETTRES = ["zéro","un","deux","trois","quatre","cinq","six","sept","huit","neuf","dix","onze","douze"];
+  const PICTOS = {   // dans une case de 24 × 24
+    stop: '<path d="M4 2.500h10v5h-3v9h3v5H4z"/><path d="m14.500 6.500 7 5.500-7 5.500v-3.700H9v-3.600h5.500z"/>',
+    trois: '<rect x="1.800" y="6" width="8" height="12" rx="1.500" transform="rotate(-14 5.800 12)"/><rect x="14.200" y="6" width="8" height="12" rx="1.500" transform="rotate(14 18.200 12)"/><rect x="7.500" y="4" width="9" height="14" rx="1.500"/>',
+    joker: '<path d="M12 1.800c2.500 2 5.500 3 9 3 0 8-2.500 13.500-9 17.200-6.500-3.700-9-9.200-9-17.200 3.500 0 6.500-1 9-3z"/>'
   };
-  const ACCENT = { stop: "#e3202b", trois: "#ff8c00", joker: "#00a86b" };
+  const FOND = { stop: ["#e3202b", "#ffd60a"], trois: ["#6a35d9", "#7ff0e0"], joker: ["#008a5c", "#ffd98a"] };   // fond, accent
+  // éventail de rayons autour de (x, y), entre les angles a et b (degrés)
+  const eventail = (x, y, r, a, b, n, k) => {
+    const pt = (d, g) => `${(x + d * Math.cos(g * Math.PI / 180)).toFixed(1)} ${(y + d * Math.sin(g * Math.PI / 180)).toFixed(1)}`, pas = (b - a) / n;
+    return `<path d="M${pt(r, a)}A${r} ${r} 0 0 1 ${pt(r, b)}L${x} ${y}z" fill="${k}" stroke="${ENCRE}" stroke-width="2"/>` +
+      `<path d="${Array.from({ length: n - 1 }, (_, i) => `M${pt(r * .45, a + pas * (i + 1))}L${pt(r, a + pas * (i + 1))}`).join("")}" stroke="${ENCRE}" stroke-width="1.600"/>` +
+      `<path d="M${pt(r * .45, a)}A${r * .45} ${r * .45} 0 0 1 ${pt(r * .45, b)}L${x} ${y}z" fill="${CREME}" stroke="${ENCRE}" stroke-width="1.600"/>`;
+  };
+  const coins = (r, k) => eventail(6, 6, r, 0, 90, 5, k) + eventail(94, 6, r, 90, 180, 5, k) + eventail(94, 134, r, 180, 270, 5, k) + eventail(6, 134, r, 270, 360, 5, k);
+  const losange = (x, y, t, k) => `<path d="M${x} ${y - t}l${t * .7} ${t}-${t * .7} ${t}-${t * .7}-${t}z" fill="${k}" stroke="${ENCRE}" stroke-width="1.600"/>`;
+  const texte = (mot, x, y, taille, large, style) => `<text x="${x}" y="${y}" text-anchor="middle" font-family="Bangers,Impact,sans-serif" font-size="${taille}"${large ? ` textLength="${large}" lengthAdjust="spacingAndGlyphs"` : ""} stroke-linejoin="round" ${style}>${mot}</text>`;
+  // gros chiffre : bord d'encre, liseré crème, puis la couleur
+  const chiffre = (mot, y, taille, k) => { const l = [0, 0, taille > 90 ? 70 : 62, 70][String(mot).length] * (taille === 50 ? .8 : 1);
+    return texte(mot, 47, y, taille, l, `fill="${ENCRE}" stroke="${ENCRE}" stroke-width="15"`) + texte(mot, 47, y, taille, l, `fill="${CREME}" stroke="${CREME}" stroke-width="8"`) +
+      texte(mot, 47, y, taille, l, `fill="${k}" stroke="${ENCRE}" stroke-width="3" paint-order="stroke"`); };
+  const cadre = (fond, trait) => `<rect x="2" y="2" width="96" height="136" rx="11" fill="${fond}" stroke="${ENCRE}" stroke-width="4"/>` +
+    `<path d="M20 9H80C80 16 84 20 91 20V120C84 120 80 124 80 131H20C20 124 16 120 9 120V20C16 20 20 16 20 9z" fill="none" stroke="${trait}" stroke-width="2.500"/>`;
+  const bandeau = (mot, k) => `<path d="M14 106H86L80 115.500 86 125H14L20 115.500z" fill="${k}" stroke="${ENCRE}" stroke-width="2.500" stroke-linejoin="round"/>` + texte(mot, 50, 121.500, 17, mot.length > 5 ? 48 : 0, `fill="#fff" stroke="${ENCRE}" stroke-width="3.500" paint-order="stroke"`);
+
+  function numero(mot, nom, k, fond) {
+    return cadre(fond, k) + `<g class="grande">${coins(21, k)}${eventail(6, 62, 13, -90, 90, 6, k)}${eventail(94, 62, 13, 90, 270, 6, k)}${losange(50, 12, 6, k)}${chiffre(mot, 95, String(mot).length > 2 ? 62 : 80, k)}${bandeau(nom, k)}</g>` +
+      `<g class="menue">${coins(22, k)}${chiffre(mot, 107, String(mot).length > 2 ? 70 : 100, k)}</g>`;
+  }
+  function speciale(c) {
+    const [k, accent] = FOND[c], nom = SPECIALES[c].toUpperCase(), large = c === "trois" ? 78 : c === "joker" ? 64 : 72;
+    const picto = (x, y, t) => `<g transform="translate(${x} ${y}) scale(${t / 24})" fill="${accent}" stroke="${ENCRE}" stroke-width="${(48 / t).toFixed(1)}" stroke-linejoin="round" paint-order="stroke">${PICTOS[c]}</g>`;
+    const rayons = Array.from({ length: 16 }, (_, i) => { const a = i * Math.PI / 8, b = a + Math.PI / 16; return `M50 70L${(50 + 62 * Math.cos(a)).toFixed(1)} ${(70 + 62 * Math.sin(a)).toFixed(1)} ${(50 + 62 * Math.cos(b)).toFixed(1)} ${(70 + 62 * Math.sin(b)).toFixed(1)}z`; }).join("");
+    const ruban = (h, taille) => `<g transform="rotate(-9 50 70)"><path d="M5 ${70 - h}H95V${70 + h}H5z" fill="${CREME}" stroke="${ENCRE}" stroke-width="3"/><path d="M7 ${70 - h + 4.500}H93M7 ${70 + h - 4.500}H93" stroke="${k}" stroke-width="2"/>${texte(nom, 50, 70 + taille * .36, taille, large, `fill="${ENCRE}"`)}</g>`;
+    return cadre(k, accent) + `<path d="${rayons}" fill="#fff" opacity=".13"/>` +
+      `<g class="grande">${picto(16, 15, 31)}${picto(57, 21, 21)}${picto(53, 94, 31)}${picto(22, 98, 21)}${ruban(19, 33)}</g>` +
+      `<g class="menue">${picto(29, 11, 42)}${picto(29, 90, 42)}${ruban(20, 38)}</g>`;
+  }
   const nomCarte = c => typeof c === "number" ? "un " + c : c === "x2" ? "×2" : c in SPECIALES ? SPECIALES[c] : c;
-  const carte = (c, classe = "") => c in SPECIALES
-    ? `<div class="carte-jeu speciale ${classe}" style="--k:${ACCENT[c]}"><svg viewBox="0 0 24 24" width="24" height="24" fill="#fff">${PICTOS[c]}</svg><small>${SPECIALES[c]}</small></div>`
-    : `<div class="carte-jeu ${typeof c === "number" ? "" : "prime "}${classe}" style="--k:${typeof c === "number" ? COULEUR[c] : "#ffd60a"}"><b>${c === "x2" ? "×2" : c}</b></div>`;
+  const carte = (c, classe = "") => `<div class="carte-jeu ${classe}"><svg viewBox="0 0 100 140" width="100" height="140">` +
+    (c in SPECIALES ? speciale(c) : typeof c === "number" ? numero(c, LETTRES[c].toUpperCase(), COULEUR[c], CREME)
+      : numero(c === "x2" ? "×2" : c, c === "x2" ? "DOUBLE" : "BONUS", "#e8590c", "#ffd23f")) +
+    (classe.includes("fatale") ? '<rect x="6" y="6" width="88" height="128" rx="8" fill="#e3202b" fill-opacity=".16" stroke="#e3202b" stroke-width="8"/><circle cx="76" cy="25" r="20" fill="#e3202b" stroke="#fff" stroke-width="4"/><path d="M68 17 84 33M84 17 68 33" stroke="#fff" stroke-width="7" stroke-linecap="round"/>' : "") + "</svg></div>";
+  // dos du paquet, avec le nombre de cartes restantes
+  const dos = n => `<div class="carte-jeu"><svg viewBox="0 0 100 140" width="100" height="140">${cadre("#1b6fd1", "#ffd60a")}${coins(24, "#ffd60a")}${losange(50, 24, 10, "#ffd60a")}${losange(50, 116, 10, "#ffd60a")}${chiffre(n, 88, 50, "#ffd60a")}</svg></div>`;
 
   GAMES.pasdeuxfois = {
     name: "Pas deux fois !",
     plateau: true,
     min: 2,
+    max: 8,                                   // au-delà, les cartes des autres seraient trop petites
     reglages: { points: 200 },
     consigne: "Garde ton téléphone en main. Pioche des cartes, mais jamais deux fois le même numéro !",
     regles: ({ points }) => ({
       geste: "choisir",
       faire: ["À ton tour, touche : piocher une carte, ou t'arrêter et garder tes points."],
-      savoir: [["Attention", "Un numéro déjà reçu te fait perdre la manche ! Il y a douze 12, onze 11… un seul 1."],
+      savoir: [["Attention", "Le même numéro deux fois : manche perdue ! Il y a douze 12, onze 11… un seul 1."],
         ["Cartes", "Sortie arrête un joueur, Triplette lui donne 3 cartes, Joker évite un doublon."],
-        ["Points", `7 numéros différents : +15 et fin de la manche. La partie se joue en ${points || 200} points.`]]
+        ["Points", `Un numéro vaut ses points. 7 différents : +15 et fin de la manche. Partie en ${points || 200} points.`]]
     }),
     PAQUET, valeur, partie,
     creer(api) {
-      const s = SOCLE(api), dense = s.ids.length > 8;
+      const s = SOCLE(api);
 
       // ---- arbitrage, chez l'hôte ----
       let jeu, question = null, numero = 0, limite, reponses = 0, muettes = 0;
@@ -163,7 +201,7 @@
           muettes = reponses ? 0 : muettes + 1;
           reponses = 0;
           if (muettes === MUETTES || (s.ids.length > 1 && s.presents().length < 2)) return void s.dire({ type: "arret" });
-          const h = s.dire(e, BILAN(s.ids.length));
+          const h = s.dire(e, BILAN);
           limite = s.arbitre(h, () => e.gagnee ? s.dire({ type: "fin", totaux: e.totaux }) : suite());
           return;
         }
@@ -200,27 +238,45 @@
 
       const siege = (id, m, q) => {
         const main = m.mains[id], n = numeros(main).length, e = m.etats[id];
-        const etat = e === "stop" ? "Arrêt" : e === "saute" ? "Perdu" : `${n} / 7`;
-        return `<button data-id="${id}" disabled class="siege ${e}${toi(id) ? " toi" : ""}${(q ? q.id : m.evt?.id) === id ? " actif" : ""}" style="--c:${s.teinte(id)}">` +
-          `${s.badge(id)}<span>${s.nom(id)}</span><b>${e === "saute" ? 0 : valeur(main)}</b><i>${etat}${main.includes("joker") ? " +J" : ""}</i></button>`;
+        const etat = e === "stop" ? "Arrêt" : e === "saute" ? "Perdu" : `${n} / 7`, rangee = [...numeros(main).sort((x, y) => x - y), ...main.filter(c => c === "joker"), ...main.filter(c => typeof c !== "number" && c !== "joker")];
+        return `<button data-id="${id}" class="siege ${e}${toi(id) ? " toi" : ""}${(q ? q.id : m.evt?.id) === id ? " actif" : ""}" style="--c:${s.teinte(id)}">` +
+          `${s.badge(id)}<span>${s.nom(id)}</span><b>${e === "saute" ? 0 : valeur(main)}</b><i>${etat}</i><u>${rangee.map(puce).join("")}</u></button>`;
       };
-      function table(m) {
-        const q = m.q, evt = m.evt, main = m.mains[s.moi], etat = m.etats[s.moi];
+      // une carte en tout petit, sous le nom de chaque joueur
+      const puce = c => c === "joker" ? `<em style="--k:${FOND.joker[0]}" class="plein">J</em>` : typeof c === "number" ? `<em style="--k:${COULEUR[c]}">${c}</em>` : `<em class="or">${c === "x2" ? "×2" : c}</em>`;
+      // la main d'un joueur en grand ; regarde : celui dont ce téléphone montre la main (soi-même au départ)
+      let regarde = s.moi;
+      function montrerMain(m) {
+        const id = regarde, main = m.mains[id], etat = m.etats[id], zone = s.zone.querySelector(".mamain");
         const nums = numeros(main).sort((x, y) => x - y), autres = main.filter(c => typeof c !== "number");
         const double = etat === "saute" ? nums.findIndex((c, i) => nums.indexOf(c) !== i) : -1;
-        s.afficher("doublon" + (dense ? " serre" : ""),
+        zone.className = `mamain ${etat}${toi(id) ? "" : " autre"}`;
+        zone.innerHTML = `<p>${toi(id) ? (etat === "saute" ? "Manche perdue" : `Ta main : <b>${valeur(main)}</b>`) : `Main de ${s.nom(id)} : ${etat === "saute" ? "perdue" : `<b>${valeur(main)}</b>`}`}${toi(id) ? "" : '<button class="retour-main">Voir ma main</button>'}</p>` +
+          `<div>${nums.map((c, i) => carte(c, i === double ? "fatale" : "")).join("")}${Array(Math.max(0, 7 - nums.length)).fill('<div class="carte-jeu trou"></div>').join("")}</div>` +
+          (autres.length ? `<div>${autres.map(c => carte(c, "petite")).join("")}</div>` : "");
+        const bouton = zone.querySelector("button");
+        if (bouton) bouton.onclick = () => regarder(s.moi, m);
+        s.zone.querySelectorAll(".siege").forEach(b => b.classList.toggle("vu", !toi(id) && b.dataset.id === id));
+      }
+      function regarder(id, m) { regarde = id; montrerMain(m); }
+      function table(m) {
+        const q = m.q, evt = m.evt;
+        s.afficher("doublon",
           `<div class="barre"><p>Manche ${m.n}</p><p>Total <b>${m.totaux[s.moi]}</b> / ${api.points}</p><b class="chiffre"></b></div>` +
           `<div class="sieges">${s.ids.map(id => siege(id, m, q)).join("")}</div>` +
-          `<div class="tapis"><div class="tirage-carte">${evt && evt.c !== undefined ? carte(evt.c, "neuve" + (evt.t === "saute" ? " fatale" : "")) : `<div class="carte-jeu dos"><b>${m.reste}</b></div>`}</div><p class="annonce-carte"></p></div>` +
-          `<div class="mamain ${etat}"><p>${etat === "saute" ? "Manche perdue" : `Ta main : <b>${valeur(main)}</b>`}</p><div>${nums.map((c, i) => carte(c, i === double ? "fatale" : "")).join("")}` +
-          `${Array(Math.max(0, 7 - nums.length)).fill('<div class="carte-jeu trou"></div>').join("")}</div>${autres.length ? `<div>${autres.map(c => carte(c, "petite")).join("")}</div>` : ""}</div>` +
+          `<div class="tapis"><div class="tirage-carte">${evt && evt.c !== undefined ? carte(evt.c, "neuve" + (evt.t === "saute" ? " fatale" : "")) : dos(m.reste)}</div><p class="annonce-carte"></p></div>` +
+          '<div class="mamain"></div>' +
           '<div class="choix-carte"></div>');
+        montrerMain(m);
+        const voir = b => { b.classList.remove("ciblable"); b.onclick = () => regarder(regarde === b.dataset.id ? s.moi : b.dataset.id, m); };
+        s.zone.querySelectorAll(".siege").forEach(voir);
         const texte = s.zone.querySelector(".annonce-carte"), bas = s.zone.querySelector(".choix-carte");
         if (evt) { texte.innerHTML = TEXTES[evt.t](evt); SONS.jouer(...SON[evt.t]); if (evt.t === "saute" && toi(evt.id)) navigator.vibrate?.(250); }
-        else texte.textContent = "C'est parti !";
+        else texte.textContent = "Touche un joueur pour voir ses cartes.";
         const attendre = () => {
           if (!q || !toi(q.id)) return;
           navigator.vibrate?.(60);
+          regarder(s.moi, m);                 // à son tour, sa propre main revient
           s.rebours(s.zone.querySelector(".chiffre"), m.a + m.pause + m.duree);
           let fait = false;
           const repondre = (x, zone, c) => {
@@ -228,7 +284,8 @@
             fait = true;
             DESSINS.scintiller(zone, c);
             SONS.jouer(660);
-            s.zone.querySelectorAll("button").forEach(b => { b.disabled = true; });
+            bas.querySelectorAll("button").forEach(b => { b.disabled = true; });
+            s.zone.querySelectorAll(".siege").forEach(voir);
             zone.classList.add("choisi");
             s.repondre({ type: "carte", k: q.k, x });
           };
@@ -242,7 +299,6 @@
             bas.innerHTML = `<p class="consigne-carte">${faire[q.c]}<br>Touche un joueur en haut.</p>`;
             s.zone.querySelectorAll(".siege").forEach(b => {
               if (!q.cibles.includes(b.dataset.id)) return;
-              b.disabled = false;
               b.classList.add("ciblable");
               b.onclick = () => repondre(b.dataset.id, b, s.couleur(b.dataset.id));
             });

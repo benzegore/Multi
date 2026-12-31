@@ -57,15 +57,18 @@ puis l'ajouter dans `index.html` avant `app.js` et dans la liste `FICHIERS` de `
   - `geste` : dessin animé à côté de `faire` : `taper`, `marteler`, `maintenir`, `choisir`, `dessiner` ou `pencher`.
 - `partage: true` : téléphones posés et partagés ; sinon chacun garde le sien.
 - `plateau: true` : le jeu s'affiche dans `#plateau` (plein écran) au lieu des deux moitiés.
-- `min` : nombre minimal de joueurs.
+- `min` et `max` : nombre minimal et maximal de joueurs (16 si `max` est absent).
 - `reglages: { manches: 5 }` : réglages montrés à l'hôte (`duree`, `zones`, `manches`, `points`) et leur valeur de départ.
   Ils arrivent dans `api.duree`, `api.zones`, `api.manches`, `api.points`.
 - Tout ce qui est propre au jeu dans `style.css` se préfixe par `[data-mode=nom]`.
 
 ## Fête du gagnant
-`fete.js` : canon à confettis, explosion et applaudissements sur la page de fin, sans rien écrire dans le jeu s'il finit par
+`fete.js` : canon à confettis, explosion et applaudissements sur la page de fin du téléphone du vainqueur seulement, sans rien écrire dans le jeu s'il finit par
 `s.fin(titre, lignes)`. Pas de fête si tout le monde est à égalité. Un jeu sans rangs dit s'il y a victoire : `ecran("fin", true)`.
 Les sons sont calculés par le code, aucun enregistrement n'est utilisé.
+
+## Son d'apparition
+Quand une cible surgit et qu'il faut la toucher, appeler `SONS.surgir()` juste après l'avoir affichée (Rush, Duel, Réflexe, L'Intrus, La Taupe).
 
 ## Images de La Taupe
 `taupe-*.webp` sont calculées à l'avance avec Blender à partir de modèles 3D créés pour ce jeu.

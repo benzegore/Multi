@@ -125,6 +125,7 @@
             el.classList.add("on");
             el.insertAdjacentHTML("afterbegin", `<div class="cible">${DESSINS.cible(c)}</div>`);
             allumees[z.i] = { id: z.id, apparu: performance.now() };
+            SONS.surgir();
           }
         }));
       }
@@ -136,7 +137,7 @@
         plein("gagne", COCHE + badge(m.gagnant) + `<h2>${nom(m.gagnant)}</h2>` +
           (m.fini ? `<p>${gagne(m.titre)}</p>` : `<p>${secondes(m.ms)}</p>`) +
           `<p class="score">${m.score[m.gagnant]} - ${m.score[perdant]}</p>`, couleur(m.gagnant));
-        if (m.fini && m.titre === "Finale") FETE.lancer({ moi: true, n: joueurs.length, teinte: styles[couleur(m.gagnant)][0], epargner: "#annonce>*" });
+        if (m.fini && m.titre === "Finale" && m.gagnant === moi) FETE.lancer({ teinte: styles[couleur(m.gagnant)][0], epargner: "#annonce>*" });
         if (m.fini) SONS.jouer(523, 659, 784); else SONS.jouer(523, 659);
       }
       function montrerFin(m) {

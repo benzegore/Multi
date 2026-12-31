@@ -101,6 +101,7 @@ GAMES.rush = {
       cases[i].style.setProperty("--c", styles[c][0]);
       cases[i].classList.add("on");
       cases[i].insertAdjacentHTML("afterbegin", `<div class="cible">${DESSINS.cible(c)}</div>`);
+      SONS.surgir();
       affiche[i] = { qui, minuteur: setTimeout(() => {
         effacer(i);
         if (!affiche[1 - i]) allumer(Math.random() < .5 ? 0 : 1);   // jamais les deux zones vides

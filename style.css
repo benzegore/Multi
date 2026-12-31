@@ -467,27 +467,23 @@ h2{font-size:40px;line-height:1}#info{background:#ffd60a;border:3px solid #111;w
 .siege.ciblable{cursor:pointer;animation:appel .7s ease-in-out infinite alternate}@keyframes appel{to{transform:scale(1.07);box-shadow:0 0 0 4px #1597e5}}
 .siege .contour,.choix-carte .contour{box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 9px var(--c)}
 .tapis{display:flex;align-items:center;justify-content:center;gap:16px;min-height:0;flex:0 1 auto!important}
-.carte-jeu{position:relative;width:var(--l,44px);height:calc(var(--l,44px)*1.4);flex:none;display:grid;place-items:center;align-content:center;background:radial-gradient(color-mix(in srgb,var(--k) 22%,#fff) 26%,#0000 28%) 0 0/9px 9px,#fff;border:3px solid #111;border-radius:calc(var(--l,44px)*.14);overflow:hidden}
-.carte-jeu b{font:400 calc(var(--l,44px)*.66)/1 Bangers,Impact,sans-serif;color:var(--k)}
-.carte-jeu.prime{background:#111}.carte-jeu.prime b{font-size:calc(var(--l,44px)*.5)}
-.carte-jeu.speciale{background:var(--k);color:#fff}.carte-jeu svg{width:calc(var(--l,44px)*.56);height:calc(var(--l,44px)*.56)}.carte-jeu small{font:400 calc(var(--l,44px)*.24)/1.1 Bangers,Impact,sans-serif}
-.carte-jeu.dos{background:repeating-linear-gradient(45deg,#1597e5 0 8px,#6cc8ff 8px 16px)}.carte-jeu.dos b{color:#fff;-webkit-text-stroke:5px #111;paint-order:stroke fill}
-.carte-jeu.trou{background:#fff5;border-style:dashed}
-.carte-jeu.fatale{background:#111;--k:#ff5a4d!important}
+.carte-jeu{position:relative;width:var(--l,44px);height:calc(var(--l,44px)*1.4);flex:none;container-type:inline-size}
+.carte-jeu>svg{width:100%;height:100%}.carte-jeu .menue{display:none}@container (max-width:55px){.carte-jeu .menue{display:inline}.carte-jeu .grande{display:none}}
+.carte-jeu.trou{border:2px dashed #231942;border-radius:calc(var(--l,44px)*.11);background:#fff5}
 .carte-jeu.neuve{animation:donne .32s cubic-bezier(.3,1.5,.5,1)}@keyframes donne{from{transform:translateY(-60px) rotate(-25deg) scale(.4)}}
-.tirage-carte{--l:min(96px,13dvh);filter:drop-shadow(5px 5px 0 #111)}
+.tirage-carte{--l:min(104px,13dvh);filter:drop-shadow(5px 5px 0 #111)}
 .annonce-carte{flex:0 1 auto;min-width:9rem;background:#fff;border:4px solid #111;padding:6px 12px;font-size:20px;line-height:1.15;overflow-wrap:anywhere}
 .mamain{--l:min(46px,calc((100vw - 20px - 24px - 30px)/7));background:#fff;border:4px solid #111;padding:6px 8px;display:grid;gap:6px;justify-items:center}
 .mamain.saute{background:#ffb5ae}.mamain.stop{background:#bfe8c4}
 .mamain p{font-size:17px;line-height:1.1}.mamain p b{font:400 25px/1 Bangers,Impact,sans-serif}
-.mamain>div{display:flex;justify-content:center;gap:5px}.mamain .petite{--l:36px}
+.mamain>div{display:flex;justify-content:center;gap:5px}.mamain .petite{--l:40px}
 .choix-carte{min-height:66px;display:flex;align-items:center;justify-content:center;gap:12px}
 #plateau .choix-carte .btn{position:relative;flex:1;min-width:0;min-height:60px}.choix-carte .prim{transform:none}
 .choix-carte .btn:disabled:not(.choisi){opacity:.35}.choix-carte .btn.choisi{opacity:1}
 .consigne-carte{background:#111;color:#fff;padding:6px 16px;font-size:19px;line-height:1.2;overflow-wrap:anywhere}
-.serre .siege{grid-template-columns:26px minmax(0,1fr);padding:1px 3px;border-width:2px;border-bottom-width:5px;font-size:11px;line-height:1.1}.serre .siege svg{width:26px;height:26px}.serre .siege b{font-size:20px}
-.serre .siege i{font-size:10px}
-@media(max-height:700px){#plateau.doublon{gap:6px;padding:6px 10px}.tirage-carte{--l:min(66px,11dvh)}.annonce-carte{font-size:17px}.serre .tirage-carte{--l:50px}.serre .sieges{gap:4px}.serre .annonce-carte{font-size:16px;padding:3px 10px}.mamain{padding:4px 8px;gap:4px}.choix-carte{min-height:56px}#plateau .choix-carte .btn{min-height:52px;padding:6px}.consigne-carte{font-size:16px}}
+
+
+@media(max-height:700px){#plateau.doublon{gap:6px;padding:6px 10px}.tirage-carte{--l:min(66px,11dvh)}.annonce-carte{font-size:17px}.mamain{padding:4px 8px;gap:4px}.choix-carte{min-height:56px}#plateau .choix-carte .btn{min-height:52px;padding:6px}.consigne-carte{font-size:16px}}
 @media(orientation:landscape) and (max-height:600px){#jeu.plein>#plateau.doublon{display:grid;grid-template:auto auto minmax(0,1fr) auto/minmax(0,1fr) minmax(0,1fr);gap:6px 12px;align-items:center;justify-items:center}
 .doublon .barre{grid-area:1/2}.doublon .sieges{grid-area:1/1/5/2;align-self:center}.doublon .tapis{grid-area:3/2}.doublon .mamain{grid-area:2/2}.doublon .choix-carte{grid-area:4/2}.doublon .tirage-carte{--l:52px}.mamain{--l:min(40px,calc((50vw - 60px)/7))}}
 
@@ -517,3 +513,34 @@ h2{font-size:40px;line-height:1}#info{background:#ffd60a;border:3px solid #111;w
 .canon svg{width:100%;height:auto;overflow:visible}@keyframes canon-entre{from{transform:translate(-110%,60%)}}@keyframes canon-sort{to{transform:translate(-120%,60%)}}
 .canon.feu .tube{animation:recul .45s ease-out}@keyframes recul{12%{transform:translate(-20px,20px) scale(1.12)}}
 .canon.feu::after{content:"";position:absolute;left:46%;top:-38%;width:90%;aspect-ratio:1;background:#ffd60a;clip-path:polygon(50% 0,60% 30%,88% 12%,74% 40%,100% 50%,74% 60%,88% 88%,60% 72%,50% 100%,40% 72%,12% 88%,26% 60%,0 50%,26% 40%,12% 12%,40% 30%);animation:feu .4s ease-out forwards}@keyframes feu{from{transform:scale(.2)}35%{transform:scale(1.15);opacity:1}to{transform:scale(1.3);opacity:0}}
+/* grand écran, 6 joueurs au plus : la main sur deux rangées, cartes assez grandes pour lire le mot */
+@media(min-height:800px) and (orientation:portrait){.doublon:not(:has(.siege:nth-child(7))) .mamain{--l:min(60px,17vw)}.doublon:not(:has(.siege:nth-child(7))) .mamain>div{flex-wrap:wrap;max-width:calc(var(--l)*4 + 15px)}.doublon:not(:has(.siege:nth-child(7))) .mamain>div:has(.petite){max-width:none}.doublon:not(:has(.siege:nth-child(7))) .mamain .petite{--l:40px}}
+/* Page de fin à 7 et 8 joueurs : tout tient sans défiler */
+#fin:has(li:nth-child(7)):not(:has(li:nth-child(9))){gap:9px;padding-top:max(8px,env(safe-area-inset-top));padding-bottom:max(12px,env(safe-area-inset-bottom))}
+#fin:has(li:nth-child(7)):not(:has(li:nth-child(9))) h2{font-size:34px;-webkit-text-stroke-width:7px}
+#classement:has(>:nth-child(7)):not(:has(>:nth-child(9))){gap:7px}
+#classement:has(>:nth-child(7)):not(:has(>:nth-child(9))) li{padding:4px}
+#classement:has(>:nth-child(7)):not(:has(>:nth-child(9))) .r1{min-height:0}#classement:has(>:nth-child(7)):not(:has(>:nth-child(9))) .r1 .perso{width:min(100px,13dvh)}
+#classement:has(>:nth-child(7)):not(:has(>:nth-child(9))) li:not(.r1) .perso{width:min(60px,6.6dvh)}
+#classement:has(>:nth-child(7)):not(:has(>:nth-child(9))) li:not(.r1) .pts{font-size:min(32px,4dvh);line-height:1}
+#classement:has(>:nth-child(7)):not(:has(>:nth-child(9))) li:not(.r1) .pts small{font-size:12px;margin-left:4px;-webkit-text-stroke-width:3px}
+@media(max-height:700px){#fin:has(li:nth-child(7)):not(:has(li:nth-child(9))){gap:6px}#fin:has(li:nth-child(7)):not(:has(li:nth-child(9))) h2{font-size:26px}#classement:has(>:nth-child(7)):not(:has(>:nth-child(9))) .nom{font-size:15px;line-height:1.2}#classement:has(>:nth-child(7)):not(:has(>:nth-child(9))) li{padding:2px;border-width:4px}#fin:has(li:nth-child(7)):not(:has(li:nth-child(9))) .btn{min-height:44px;padding:6px 18px;font-size:22px}}
+/* Pas deux fois ! : les cartes de chaque joueur en petit sous son nom ; toucher un joueur montre sa main en grand */
+.siege{cursor:pointer;align-content:start}
+.siege u{order:5;grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:center;align-content:flex-start;gap:2px;height:36px;overflow:hidden;text-decoration:none;margin-top:2px}
+.siege em{font:400 13px/15px Bangers,Impact,sans-serif;min-width:14px;height:17px;padding:0 1px;border:1px solid #231942;border-radius:3px;background:#fff3d0;color:var(--k);text-align:center}
+.siege em.or{background:#ffd23f;color:#a83a00}.siege em.plein{background:var(--k);color:#fff}
+.siege.vu{outline:4px solid #1597e5;outline-offset:-1px}
+.mamain.autre{border-color:#1597e5;background:#e3f3ff}
+.mamain.autre p{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
+.retour-main{background:#1597e5;color:#fff;border:3px solid #111;min-height:32px;padding:2px 10px;font:400 17px/1.1 Bangers,Impact,sans-serif;letter-spacing:.02em}
+
+@media(max-width:375px){.siege b{font-size:22px}.sieges em{font-size:12px;min-width:12px;padding:0}}
+@media(max-height:700px){.siege i{display:none}.siege u{height:34px}.siege em{height:16px;line-height:14px}}
+/* 8 joueurs au plus : deux colonnes, les cartes de chacun sur une ligne */
+.sieges{grid-template-columns:repeat(2,minmax(0,1fr))}
+.siege{grid-template:auto auto auto/30px minmax(0,1fr) auto;gap:0 6px;text-align:left;padding:3px 5px}
+.siege svg{grid-area:1/1/3/2;width:30px;height:30px}.siege span{grid-area:1/2;font-size:13px;align-self:end}.siege i{grid-area:2/2;font-size:11px;display:block;align-self:start}.siege b{grid-area:1/3/3/4;font-size:26px}
+.siege u{grid-area:3/1/4/4;flex-wrap:nowrap;justify-content:flex-start;height:25px;margin-top:3px}
+.siege em{flex:none;min-width:17px;height:24px;padding:0 1px;font-size:17px;line-height:22px}
+@media(max-height:799px){.siege{border-bottom-width:5px;padding:1px 5px}.siege svg{width:26px;height:26px}.siege span{line-height:14px}.siege i{line-height:11px}.siege u{height:19px;margin-top:1px}.siege em{min-width:16px;height:19px;font-size:15px;line-height:17px}.sieges{gap:4px}}

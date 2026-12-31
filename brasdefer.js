@@ -177,7 +177,7 @@
             s.afficher("bras vainqueur", `<div class="porteur">${s.badge(m.gagnant)}</div><h2>${s.nom(m.gagnant)}</h2><p>${gagne[m.titre]}</p>` +
               `<p>${m.sort ? "Tirage au sort" : `${m.tapes[m.gagnant]} tapes contre ${m.tapes[m.perdant]}`}</p>`);
             s.zone.style.setProperty("--c", s.teinte(m.gagnant));
-            if (m.titre === "Finale") FETE.lancer({ moi: m.gagnant === s.moi, n: s.ids.length, teinte: s.teinte(m.gagnant), epargner: "#plateau>*" });
+            if (m.titre === "Finale" && m.gagnant === s.moi) FETE.lancer({ teinte: s.teinte(m.gagnant), epargner: "#plateau>*" });
             SONS.jouer(523, 659, 784);
           },
           fin(m) {

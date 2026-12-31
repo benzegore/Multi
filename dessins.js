@@ -207,6 +207,15 @@ window.SONS = (() => {
     };
   }
   function scene(sons) { if (ouvrir() && audio.state === "running") emettreScene(sons); }
+  // petit « pop » quand une cible surgit : à appeler juste après l'avoir affichée. Le même pour toutes les cibles d'un jeu, pour ne
+  // rien révéler (taupe ou hérisson, animal de qui). Deux cibles presque ensemble sur un téléphone : un seul son.
+  let dernierPop = -Infinity;
+  function surgir() {
+    const t = performance.now();
+    if (t - dernierPop < 90) return;
+    dernierPop = t;
+    scene([{ f: 430, vers: 1150, d: .075, forme: "triangle", v: .32 }]);
+  }
   // sans réglage de la personne, le son suit le besoin du jeu choisi
   function besoin(oui) {
     voulu = oui;
@@ -220,5 +229,5 @@ window.SONS = (() => {
     afficher();
   });
   afficher();
-  return { jouer, note, scene, echantillons, besoin };
+  return { jouer, note, scene, echantillons, surgir, besoin };
 })();

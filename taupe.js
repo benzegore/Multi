@@ -116,6 +116,7 @@
         const nom = z.h ? "herisson" : "taupe";
         cases[z.i].animer(nom, "sort", () => cases[z.i].animer(nom, "vit"));
         cases[z.i].dataset.bete = nom;
+        SONS.surgir();
         dehors[z.i] = { h: z.h, nom, minuteur: setTimeout(() => rentrer(z.i), reste) };
       }
       function vider() {

@@ -1,7 +1,8 @@
-// Fête du gagnant : un canon à confettis surgit et tire, puis une foule applaudit. Lancée par app.js à l'affichage de la page
+// Fête du gagnant, seulement sur SON téléphone (demande de BEN) : un canon à confettis surgit et tire, puis une foule applaudit. Lancée par app.js à l'affichage de la page
 // de fin, et par les tournois dès la page « … gagne la finale ! ». Une seule explosion par partie.
-// Tous les sons sont calculés ici, sans enregistrement : rien à créditer. Chaque téléphone tire au sort ses propres
-// applaudisseurs, donc plusieurs téléphones côte à côte font une vraie foule et non le même son répété.
+// Plusieurs vainqueurs (ex æquo, équipe) : chacun de leurs téléphones fait la fête. Victoire de tous, ou d'une équipe sans
+// téléphone à elle (La Taupe) : tous les téléphones.
+// Tous les sons sont calculés ici, sans enregistrement : rien à créditer. Chaque téléphone tire au sort ses applaudisseurs.
 window.FETE = (() => {
   const ATTENTE = 420;                 // le canon arrive, puis tire (ms)
   const FOULE = 6.5;                   // durée des applaudissements (s)
@@ -132,8 +133,8 @@ window.FETE = (() => {
     })(avant);
   }
 
-  // moi : ce téléphone est celui du gagnant ; n : nombre de téléphones ; teinte : couleur du gagnant ; epargner : éléments à ne pas couvrir
-  function lancer({ moi, n, teinte, epargner }) {
+  // à n'appeler que sur le téléphone d'un gagnant. n : nombre de téléphones qui font la fête ; teinte : couleur du gagnant ; epargner : éléments à ne pas couvrir
+  function lancer({ n = 1, teinte, epargner }) {
     // déjà fêté sur la page de la finale : quelques confettis de plus, sans second coup de canon
     if (faite) return tirer(teinte, true, epargner);
     faite = true;
@@ -146,9 +147,9 @@ window.FETE = (() => {
     minuteurs = [setTimeout(() => {
       canon.classList.add("feu");
       tirer(teinte, false, epargner);
-      // l'explosion vient surtout du téléphone du gagnant ; plus il y a de téléphones, moins chacun joue fort
+      // plus il y a de téléphones en fête, moins chacun joue fort
       const part = n ** -.25;
-      sons = [SONS.echantillons(bruits.explosion, bruits.hz, moi ? 1 : .45 * part), SONS.echantillons(bruits.foule, bruits.hz, part, .35)];
+      sons = [SONS.echantillons(bruits.explosion, bruits.hz, part), SONS.echantillons(bruits.foule, bruits.hz, part, .35)];
     }, ATTENTE), setTimeout(() => { canon?.remove(); canon = null; }, 2600)];
   }
   // confettis et son s'arrêtent quand on quitte la page ; prêt pour la partie suivante
@@ -163,12 +164,13 @@ window.FETE = (() => {
     sons = [];
   }
   // page de fin. victoire : précisée par les jeux sans rang ; sinon il faut un premier, et quelqu'un derrière lui
-  function fin(victoire, n, partage) {
+  function fin(victoire, n) {
     const lignes = [...document.querySelectorAll("#classement li")], rang = l => l.querySelector(".rang")?.textContent;
     const premiers = lignes.filter(l => rang(l) === "1");
     if (!(victoire ?? (premiers.length && premiers.length < lignes.length))) return;
+    if (premiers.length && !premiers.some(x => x.classList.contains("toi"))) return;   // téléphone d'un perdant
     const l = premiers[0] || lignes[0];
-    lancer({ moi: partage || !premiers.length || premiers.some(x => x.classList.contains("toi")), n, teinte: l?.style.getPropertyValue("--c"), epargner: "#verdict,#classement .r1" });
+    lancer({ n: premiers.length || n, teinte: l?.style.getPropertyValue("--c"), epargner: "#verdict,#classement .r1" });
   }
   return { lancer, fin, arreter, preparer, explosion, foule };
 })();

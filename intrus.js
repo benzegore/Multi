@@ -123,6 +123,7 @@
               bloque = 0;
               apparu = performance.now();
               ouverte = m;
+              SONS.surgir();
               [...s.zone.children].forEach((el, i) => { el.onpointerdown = e => { e.preventDefault(); toucher(m, el, i === place, e); }; });
             }));
           },

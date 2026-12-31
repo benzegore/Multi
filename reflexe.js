@@ -104,6 +104,7 @@
           afficher("visible", DESSINS.cible(c));
           phase = "visible";
           apparu = performance.now();
+          SONS.surgir();
           minuteurs.push(setTimeout(() => { if (phase === "visible") repondre({ faute: "tard" }); }, LIMITE));
         }));
       }
