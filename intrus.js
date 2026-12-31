@@ -43,12 +43,13 @@
     min: 2,
     reglages: { manches: 8 },
     consigne: "Garde ton téléphone en main. Sois le premier à toucher le dessin différent !",
-    regles: [
-      "Tous les téléphones affichent les mêmes dessins. Un seul est différent : l'intrus.",
-      "Il n'est pas à la même place chez les autres. Inutile de regarder leur écran !",
-      "Le premier qui touche l'intrus sur son écran gagne 1 point.",
-      "Si tu touches un mauvais dessin : −1 point. La différence devient de plus en plus petite."
-    ],
+    regles: {
+      geste: "choisir",
+      faire: ["Cherche le dessin différent des autres et touche-le le premier."],
+      savoir: [["Points", "+1 au plus rapide. −1 si tu touches un mauvais dessin."],
+        ["Attention", "L'intrus n'est pas à la même place chez les autres."],
+        ["Manches", "La différence devient de plus en plus petite."]]
+    },
     tirer, carte,
     creer(api) {
       const s = SOCLE(api), manches = api.manches;

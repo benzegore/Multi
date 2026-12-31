@@ -80,12 +80,13 @@
     plateau: true,
     min: 2,
     consigne: "Garde ton téléphone en main. Touche la bombe pour t'en débarrasser !",
-    regles: [
-      "Si la bombe arrive chez toi, touche-la vite : elle part chez un autre joueur, au hasard.",
-      "La mèche brûle à une vitesse imprévisible et peut flamber d'un coup. N'attends pas !",
-      "Celui qui a la bombe quand elle explose est éliminé.",
-      "Le dernier en jeu gagne."
-    ],
+    regles: {
+      geste: "taper",
+      faire: ["Si la bombe arrive chez toi, touche-la vite pour l'envoyer ailleurs."],
+      savoir: [["Attention", "Elle part au hasard. Sa mèche peut brûler d'un coup : n'attends pas !"],
+        ["Éliminé", "Celui qui a la bombe quand elle explose."],
+        ["Fin", "Le dernier en jeu gagne."]]
+    },
     allumer, tresser, longueur, sursis, bruler, echeance, FLAMBEE, VOL,
     creer(api) {
       const s = SOCLE(api);

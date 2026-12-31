@@ -83,7 +83,9 @@ function afficher() {
 }
 if (!window.supabase || !window.CONFIG?.url || !CONFIG.key) lien("Connexion impossible : recharge la page.", "non");
 else {
-  canal = supabase.createClient(CONFIG.url, CONFIG.key).channel(SUIVI.CANAL);
+  canal = supabase.createClient(CONFIG.url, CONFIG.key).channel(SUIVI.CANAL, {
+    config: { presence: { enabled: true } }      // sans cela, Supabase n'envoie rien à une page qui écoute sans se signaler
+  });
   canal.on("presence", { event: "sync" }, afficher).subscribe(statut => {
     relie = statut === "SUBSCRIBED";
     lien(relie ? "En direct" : "Connexion perdue, nouvel essai…", relie ? "ok" : "non");

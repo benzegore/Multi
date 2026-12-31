@@ -26,12 +26,13 @@
     min: 2,
     partage: true,
     consigne: "À ton duel, touche ton animal dès qu'il apparaît.",
-    regles: [
-      "Deux joueurs s'affrontent. Leurs deux animaux apparaissent en même temps, sans prévenir.",
-      "Le premier qui touche son animal gagne la manche. Si tu touches celui de l'autre, il compte pour lui.",
-      "Il faut 2 manches pour gagner le duel. Le perdant est éliminé.",
-      "On continue jusqu'à la finale."
-    ],
+    regles: {
+      geste: "taper",
+      faire: ["À ton duel, touche ton animal dès qu'il apparaît, avant ton adversaire."],
+      savoir: [["Attention", "Si tu touches l'animal de l'autre, il compte pour lui."],
+        ["Duel", "Deux joueurs s'affrontent. Il faut gagner 2 manches."],
+        ["Éliminé", "Le perdant. On continue jusqu'à la finale."]]
+    },
     type,
     creer({ hote, moi, joueurs, styles, diffuser, ecran, presents }) {
       const cases = [...document.querySelectorAll(".moitie")];
@@ -135,6 +136,7 @@
         plein("gagne", COCHE + badge(m.gagnant) + `<h2>${nom(m.gagnant)}</h2>` +
           (m.fini ? `<p>${gagne(m.titre)}</p>` : `<p>${secondes(m.ms)}</p>`) +
           `<p class="score">${m.score[m.gagnant]} - ${m.score[perdant]}</p>`, couleur(m.gagnant));
+        if (m.fini && m.titre === "Finale") FETE.lancer({ moi: true, n: joueurs.length, teinte: styles[couleur(m.gagnant)][0], epargner: "#annonce>*" });
         if (m.fini) SONS.jouer(523, 659, 784); else SONS.jouer(523, 659);
       }
       function montrerFin(m) {

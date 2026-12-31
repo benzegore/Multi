@@ -19,12 +19,13 @@
     min: 3,
     reglages: { manches: 8 },
     consigne: "Garde ton téléphone en main. Choisis le plus petit nombre que personne d'autre ne prendra !",
-    regles: [
-      "Chacun choisit un nombre en secret.",
-      "Le plus petit nombre choisi par une seule personne gagne le point.",
-      "Exemple : 1, 1, 2 et 4. Le 1 est pris deux fois, donc c'est le 2 qui gagne.",
-      "Si aucun nombre n'est unique, le point s'ajoute à la manche suivante."
-    ],
+    regles: {
+      geste: "choisir",
+      faire: ["Choisis en secret le plus petit nombre que personne d'autre ne prendra."],
+      savoir: [["Points", "Le plus petit nombre choisi par une seule personne gagne le point."],
+        ["Exemple", "1, 1, 2 et 4 : le 1 est pris deux fois, donc le 2 gagne."],
+        ["Personne", "Si aucun nombre n'est unique, le point passe à la manche suivante."]]
+    },
     gagnant,
     creer(api) {
       const s = SOCLE(api), manches = api.manches, maximum = MAXIMUM(s.ids.length);

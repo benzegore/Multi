@@ -55,10 +55,13 @@
     reglages: { duree: 30 },
     regles: ({ duree }) => {
       charger();                    // pendant que tout le monde lit
-      return ["Formez deux équipes autour de la table : les rouges et les bleus.",
-        `Les rouges jouent d'abord, seuls, pendant ${duree} s. Puis c'est aux bleus, avec autant de taupes.`,
-        `Une taupe tapée rapporte 1 point. Un hérisson touché en coûte ${MALUS}.`,
-        "Ça va de plus en plus vite. L'équipe qui a le plus de points gagne !"];
+      return {
+        geste: "taper",
+        faire: ["Quand c'est à ton équipe, tape les taupes sur tous les téléphones.", "Ne touche pas les hérissons !"],
+        savoir: [["Équipes", "Formez deux équipes autour de la table : les rouges et les bleus."],
+          ["Manches", `Les rouges jouent seuls ${duree} s, puis les bleus, avec autant de taupes.`],
+          ["Points", `+1 par taupe, −${MALUS} par hérisson. Le plus gros total gagne.`]]
+      };
     },
     creer({ hote, moi, joueurs, diffuser, ecran, presents }) {
       const cases = [...document.querySelectorAll(".moitie")];
@@ -202,7 +205,7 @@
             `<span class="detail">${pluriel(s.taupes, "taupe")} sur ${s.annoncees}<br>${pluriel(s.herissons, "hérisson")}</span></span></li>`;
         }).join("");
         portraits($("classement"));
-        ecran("fin");
+        ecran("fin", r !== b);
         SONS.jouer(523, 659, 784, 1046);
       }
 

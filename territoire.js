@@ -14,12 +14,13 @@
     min: 2,
     reglages: { duree: 45 },
     consigne: "Deux équipes. Touche les zones adverses pour les prendre !",
-    regles: [
-      "Deux équipes tirées au sort : les Rouges et les Bleus.",
-      "Touche une zone adverse : elle passe à ta couleur.",
-      "Attention, si tu touches une zone à toi, tu la donnes à l'autre équipe !",
-      "L'équipe qui a le plus de zones à la fin du temps gagne."
-    ],
+    regles: {
+      geste: "taper",
+      faire: ["Touche les zones de l'autre équipe : elles passent à ta couleur."],
+      savoir: [["Attention", "Si tu touches une zone à toi, tu la donnes à l'autre équipe !"],
+        ["Équipes", "Les Rouges contre les Bleus, tirés au sort."],
+        ["Fin", "L'équipe qui a le plus de zones à la fin du temps gagne."]]
+    },
     creer(api) {
       const s = SOCLE(api);
       const duree = api.duree;

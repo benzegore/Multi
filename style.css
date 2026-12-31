@@ -210,12 +210,9 @@ h2{font-size:40px;line-height:1}#info{background:#ffd60a;border:3px solid #111;w
 /* jeux individuels : le symbole du joueur */
 #monsymbole{display:flex;align-items:center;gap:14px;align-self:center;max-width:100%;background:#fff;border:4px solid #111;box-shadow:6px 6px 0 var(--c);padding:4px 18px 4px 8px}
 #monsymbole svg{flex:none;width:96px;height:96px}#monsymbole b{display:block;font:400 34px/1 Bangers,Impact,sans-serif;letter-spacing:.02em;overflow-wrap:anywhere}
-#monsymbole p{line-height:1.2}#regles:has(#monsymbole:not([hidden])){gap:12px}#regles:has(#monsymbole:not([hidden])) #listeregles{gap:9px;padding-block:12px}
-#listeregles{flex:1;display:grid;gap:14px;align-content:safe center;counter-reset:r}
-#listeregles li{counter-increment:r;display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:center;font-size:19px}
-#listeregles li::before{content:counter(r);display:grid;place-items:center;height:44px;background:#6cc8ff;border:3px solid #111;font:400 26px/1 Bangers,Impact,sans-serif}
+#monsymbole p{line-height:1.2}#regles:has(#monsymbole:not([hidden])){gap:12px}
 #prets{font:400 28px/1 Bangers,Impact,sans-serif!important}
-@media(max-height:700px){#monsymbole{gap:10px;padding:0 10px 0 4px}#monsymbole svg{width:68px;height:68px;display:block}#monsymbole b{font-size:26px}#regles:has(#monsymbole:not([hidden])){gap:7px;padding-block:10px}#regles:has(#monsymbole:not([hidden])) h2{font-size:32px}#regles:has(#monsymbole:not([hidden])) #listeregles{gap:4px;padding:6px 8px}#regles:has(#monsymbole:not([hidden])) #listeregles li{font-size:16px;line-height:1.18}#regles:has(#monsymbole:not([hidden])) #prets{font-size:22px!important}#regles:has(#monsymbole:not([hidden])) .btn{min-height:44px;padding-block:4px;font-size:22px}#regles{gap:10px}#regles h2{font-size:40px}#listeregles{gap:8px;padding:10px}#listeregles li{font-size:17px;line-height:1.25}#regles .btn{min-height:48px;padding:8px 18px}}
+@media(max-height:700px){#monsymbole{gap:10px;padding:0 10px 0 4px}#monsymbole svg{width:68px;height:68px;display:block}#monsymbole b{font-size:26px}#regles:has(#monsymbole:not([hidden])){gap:7px;padding-block:10px}#regles:has(#monsymbole:not([hidden])) h2{font-size:32px}#regles:has(#monsymbole:not([hidden])) #prets{font-size:22px!important}#regles:has(#monsymbole:not([hidden])) .btn{min-height:44px;padding-block:4px;font-size:22px}#regles{gap:10px}#regles h2{font-size:40px}#regles .btn{min-height:48px;padding:8px 18px}}
 
 /* Jeux sur #plateau (socle.js) : un seul grand écran par téléphone */
 #jeu.plein>:is(.moitie,.hud){display:none}
@@ -291,7 +288,7 @@ h2{font-size:40px;line-height:1}#info{background:#ffd60a;border:3px solid #111;w
 @media(max-height:700px){#classement:has(>:nth-child(4)):not(:has(>:nth-child(9))){gap:6px}#classement:has(>:nth-child(4)):not(:has(>:nth-child(9))) .r1{min-height:0}
 #classement:has(>:nth-child(4)):not(:has(>:nth-child(9))) li:not(.r1) .perso{width:46px}#classement:has(>:nth-child(4)):not(:has(>:nth-child(9))) li:not(.r1) .pts{font-size:27px}
 #classement:has(>:nth-child(4)):not(:has(>:nth-child(9))) li{padding:4px}#fin:has(li:nth-child(4)){gap:10px}#fin:has(li:nth-child(4)) h2{font-size:36px}}
-@media(orientation:landscape) and (max-height:600px){#monsymbole{padding:0 14px 0 6px;box-shadow:4px 4px 0 var(--c)}#monsymbole svg{width:58px;height:58px}#regles{max-width:none;gap:6px;padding-block:8px}#regles h2{font-size:32px!important;margin-top:-44px}#listeregles{grid-template-columns:1fr 1fr;padding:8px}#listeregles li{font-size:15px;line-height:1.2;grid-template-columns:32px minmax(0,1fr)}#listeregles li::before{height:32px;font-size:20px}#prets{font-size:20px!important}#regles .btn{max-width:26rem;align-self:center;min-height:42px;padding:4px 18px;font-size:22px}#regles .haut{position:relative;z-index:1}}
+@media(orientation:landscape) and (max-height:600px){#monsymbole{padding:0 14px 0 6px;box-shadow:4px 4px 0 var(--c)}#monsymbole svg{width:58px;height:58px}#regles{max-width:none;gap:6px;padding-block:8px}#regles h2{font-size:32px!important;margin-top:-44px}#prets{font-size:20px!important}#regles .btn{max-width:26rem;align-self:center;min-height:42px;padding:4px 18px;font-size:22px}#regles .haut{position:relative;z-index:1}}
 #plateau.grille{align-items:stretch;justify-content:stretch}
 
 /* La Taupe : forêt en images 3D, une équipe à la fois (--equipe) */
@@ -493,3 +490,30 @@ h2{font-size:40px;line-height:1}#info{background:#ffd60a;border:3px solid #111;w
 @media(max-height:700px){#plateau.doublon{gap:6px;padding:6px 10px}.tirage-carte{--l:min(66px,11dvh)}.annonce-carte{font-size:17px}.serre .tirage-carte{--l:50px}.serre .sieges{gap:4px}.serre .annonce-carte{font-size:16px;padding:3px 10px}.mamain{padding:4px 8px;gap:4px}.choix-carte{min-height:56px}#plateau .choix-carte .btn{min-height:52px;padding:6px}.consigne-carte{font-size:16px}}
 @media(orientation:landscape) and (max-height:600px){#jeu.plein>#plateau.doublon{display:grid;grid-template:auto auto minmax(0,1fr) auto/minmax(0,1fr) minmax(0,1fr);gap:6px 12px;align-items:center;justify-items:center}
 .doublon .barre{grid-area:1/2}.doublon .sieges{grid-area:1/1/5/2;align-self:center}.doublon .tapis{grid-area:3/2}.doublon .mamain{grid-area:2/2}.doublon .choix-carte{grid-area:4/2}.doublon .tirage-carte{--l:52px}.mamain{--l:min(40px,calc((50vw - 60px)/7))}}
+
+/* Règles : l'action à faire d'abord, en grand et animée ; points, manches, fin… dessous, en petit */
+#listeregles{flex:1;display:flex;flex-direction:column;justify-content:safe center;gap:8px}
+#action{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-items:center;margin-top:12px;padding:24px 14px 11px 10px;background:#fff;border:5px solid #111;box-shadow:7px 7px 0 #e3202b}
+#action h3{position:absolute;top:-19px;left:-5px;margin:0;padding:3px 14px 1px;background:#e3202b;color:#fff;border:4px solid #111;font:400 25px/1.1 Bangers,Impact,sans-serif;letter-spacing:.02em;transform:rotate(-2deg)}
+#geste svg{width:104px;height:104px;overflow:visible}
+#faire{display:grid;gap:8px;font-size:22px;line-height:1.2}
+#savoir{display:grid;gap:5px;background:#fff;border:3px solid #111;padding:6px 10px}
+#savoir li{display:grid;grid-template-columns:92px minmax(0,1fr);gap:10px;align-items:baseline;font-size:16px;line-height:1.25}
+#savoir li>b{background:#111;color:#fff;padding:1px 4px;text-align:center;font-size:14.5px}#savoir li>p:only-child{grid-column:1/-1}
+.geste :is(.main,.choc,.onde,.penche,.roule){transform-box:fill-box;transform-origin:center}
+.geste .main{animation:appuie 1.2s ease-in-out infinite}@keyframes appuie{0%,45%,100%{transform:translate(9px,9px)}60%,80%{transform:none}}
+.geste .choc{animation:choque 1.2s infinite}@keyframes choque{0%,55%,100%{opacity:0;transform:scale(.6)}62%,82%{opacity:1;transform:none}}
+.geste.marteler :is(.main,.choc){animation-duration:.32s}
+.geste.maintenir .main{animation:none}.geste .onde{animation:onde 1.2s ease-in-out infinite alternate}@keyframes onde{from{transform:scale(.8)}to{transform:scale(1.15)}}
+.geste.dessiner .main{animation:trace 1.8s ease-in-out infinite alternate}@keyframes trace{from{transform:translate(-12px,20px)}50%{transform:translate(0,2px)}to{transform:translate(9px,-2px)}}
+.geste .penche{animation:penche 1.8s ease-in-out infinite alternate}@keyframes penche{from{transform:rotate(-13deg)}to{transform:rotate(13deg)}}
+.geste .roule{animation:roule 1.8s ease-in-out infinite alternate}@keyframes roule{from{transform:translateX(-9px)}to{transform:translateX(9px)}}
+@media(max-height:760px){#listeregles{gap:9px}#action{padding:20px 10px 8px 8px;gap:4px 10px;box-shadow:5px 5px 0 #e3202b}#action h3{font-size:21px}#geste svg{width:74px;height:74px}#faire{gap:4px;font-size:18.5px;line-height:1.15}#savoir{gap:4px;padding:6px 8px}#savoir li{font-size:14.5px;line-height:1.18;grid-template-columns:80px minmax(0,1fr);gap:8px}#savoir li>b{font-size:13px;padding:0 2px}}
+@media(orientation:landscape) and (max-height:600px){#listeregles{flex-direction:row;align-items:center}#listeregles>*{flex:1}#action{margin-top:8px;padding:14px 8px 5px}#action h3{font-size:17px;top:-15px}#geste svg{width:58px;height:58px}#faire{font-size:16px}#savoir li{font-size:13px;line-height:1.12}#regles #monsymbole svg{width:38px;height:38px;margin:2px}#monsymbole b{font-size:22px!important}#prets{font-size:17px!important}#regles .btn{min-height:36px!important;padding-block:0!important;font-size:20px!important}}
+@media(max-height:600px) and (orientation:portrait){#regles{padding-top:6px;gap:5px!important}#regles h2{font-size:28px!important}#monsymbole svg{width:44px;height:44px;margin:3px}#monsymbole p{font-size:14px}#monsymbole b{font-size:22px}#postes{font-size:15px}#listeregles{gap:7px}#action{padding:18px 8px 5px 5px;margin-top:9px}#action h3{font-size:18px;top:-15px}#geste svg{width:58px;height:58px}#faire{font-size:16.5px;line-height:1.1;gap:3px}#savoir{gap:2px;padding:4px 6px}#savoir li{font-size:13px;line-height:1.12;grid-template-columns:70px minmax(0,1fr);gap:6px}#savoir li>b{font-size:11.5px}#prets{font-size:18px!important}#regles .btn{min-height:40px!important;padding-block:2px!important;font-size:20px}}
+/* Fête du gagnant (fete.js) */
+.confettis{position:fixed;inset:0;width:100%;height:100%;z-index:7;pointer-events:none}
+.canon{position:fixed;left:max(4px,env(safe-area-inset-left));bottom:max(4px,env(safe-area-inset-bottom));width:min(42vmin,190px);z-index:7;pointer-events:none;transform-origin:30% 80%;animation:canon-entre .4s cubic-bezier(.3,1.7,.5,1),canon-sort .35s 2.2s ease-in forwards}
+.canon svg{width:100%;height:auto;overflow:visible}@keyframes canon-entre{from{transform:translate(-110%,60%)}}@keyframes canon-sort{to{transform:translate(-120%,60%)}}
+.canon.feu .tube{animation:recul .45s ease-out}@keyframes recul{12%{transform:translate(-20px,20px) scale(1.12)}}
+.canon.feu::after{content:"";position:absolute;left:46%;top:-38%;width:90%;aspect-ratio:1;background:#ffd60a;clip-path:polygon(50% 0,60% 30%,88% 12%,74% 40%,100% 50%,74% 60%,88% 88%,60% 72%,50% 100%,40% 72%,12% 88%,26% 60%,0 50%,26% 40%,12% 12%,40% 30%);animation:feu .4s ease-out forwards}@keyframes feu{from{transform:scale(.2)}35%{transform:scale(1.15);opacity:1}to{transform:scale(1.3);opacity:0}}

@@ -109,7 +109,10 @@
   <h2 id="titreregles"></h2>
   <p id="postes"></p>
   <div id="monsymbole" hidden><span></span><p>Garde ce téléphone, tu es<b></b></p></div>
-  <ol class="carte" id="listeregles"></ol>
+  <div id="listeregles">
+    <div id="action"><h3>Ce qu'il faut faire</h3><div id="geste" aria-hidden="true"></div><div id="faire"></div></div>
+    <ul id="savoir"></ul>
+  </div>
   <p id="prets" role="status"></p>
   <button class="btn prim" id="pret">J'ai compris</button>
   <button class="btn sec" id="forcer" hidden>Lancer sans attendre</button>
@@ -137,6 +140,7 @@
 <script src="config.js"></script>
 <script>window.GAMES = {};</script>
 <script src="dessins.js"></script>
+<script src="fete.js"></script>
 <script src="scanner.js"></script>
 <script src="horloge.js"></script>
 <script src="veille.js"></script>

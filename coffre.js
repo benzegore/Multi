@@ -30,9 +30,13 @@
     name: "Le Coffre-fort",
     consigne: "Tous ensemble : trouvez les numéros et touchez-les dans l'ordre.",
     partage: true,
-    regles: ["Chaque écran montre deux touches numérotées et un morceau du code, par exemple « 2e : 47 ».",
-      "Parlez-vous ! Touchez les numéros dans l'ordre : le 1er, puis le 2e…",
-      `Une erreur fait perdre ${PENALITE / 1000} secondes. Ouvrez ${COFFRES} coffres avant l'alarme !`],
+    regles: {
+      geste: "choisir",
+      faire: ["Lisez à voix haute les morceaux de code, par exemple « 2e : 47 ».", "Touchez les numéros dans l'ordre : le 1er, puis le 2e…"],
+      savoir: [["Ensemble", "Vous jouez tous dans la même équipe."],
+        ["Erreur", `Elle fait perdre ${PENALITE / 1000} secondes.`],
+        ["Fin", `Ouvrez ${COFFRES} coffres avant l'alarme !`]]
+    },
     creer({ hote, moi, joueurs, diffuser, ecran, presents }) {
       const cases = [...document.querySelectorAll(".moitie")];
       let minuteurs = [], garde, vu = 0, applique = 0, courant = null, ouvert = false, terme = 0, dernier = [0, 0];
@@ -133,7 +137,7 @@
         $("classement").innerHTML = ligne(1, gagne ? "#7bd36b" : "#6cc8ff", COFFRE(gagne), "Coffres ouverts", m.ouverts, `sur ${COFFRES}`) +
           ligne(2, "#ffb3a0", "", "Numéros trouvés", m.trouves, "au total") +
           ligne(3, "#ff8c00", "", "Erreurs", m.erreurs, m.erreurs ? `−${m.erreurs * PENALITE / 1000} s` : "bravo");
-        ecran("fin");
+        ecran("fin", gagne);
         if (gagne) SONS.jouer(523, 659, 784, 1046); else SONS.jouer(440, 330, 440, 330);
       }
       const montrer = { coffre: montrerCoffre, "coffre-ouvert": montrerOuvert, "coffre-fin": montrerFin };

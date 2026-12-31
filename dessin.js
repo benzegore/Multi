@@ -77,12 +77,12 @@ dormir,manger,courir,nager,danser,chanter,pleurer,rire,pêcher,lire,sauter,tombe
     plateau: true,
     min: 3,
     consigne: "Garde ton téléphone en main. Un joueur dessine, les autres devinent !",
-    regles: [
-      "Chacun dessine un mot secret à son tour. Ni lettres, ni chiffres !",
-      "Les autres voient le dessin en direct et touchent le bon mot parmi 12.",
-      "Le premier qui trouve gagne 1 point, et le dessinateur aussi.",
-      "Si tu touches un mauvais mot, tu es bloqué 3 secondes."
-    ],
+    regles: {
+      geste: "dessiner",
+      faire: ["À ton tour, dessine le mot secret, sans lettre ni chiffre.", "Sinon, regarde le dessin et touche le bon mot parmi 12."],
+      savoir: [["Points", "+1 au premier qui trouve, et +1 au dessinateur."],
+        ["Erreur", "Un mauvais mot te bloque 3 secondes."]]
+    },
     tirer, MOTS, Pinceau,
     creer(api) {
       const s = SOCLE(api);

@@ -50,14 +50,22 @@ Créer `nom.js` qui définit `GAMES.nom = { name, consigne, regles, creer(api) }
 le plus simple est de partir de `socle.js` (mode d'emploi en haut du fichier) et de `chrono.js`,
 puis l'ajouter dans `index.html` avant `app.js` et dans la liste `FICHIERS` de `sw.js`.
 - `consigne` : une phrase, affichée dans la salle.
-- `regles` : 3 ou 4 phrases courtes, affichées à tous avant chaque partie. Tableau de textes, ou fonction
-  `({ duree, zones, manches }) => [textes]` si elles dépendent des réglages.
+- `regles` : affichées à tous avant chaque partie, `{ geste, faire, savoir }`, ou fonction
+  `({ duree, zones, manches, points }) => ({ … })` si elles dépendent des réglages.
+  - `faire` : 1 ou 2 phrases courtes, en grand : uniquement ce que le joueur fait à l'écran.
+  - `savoir` : le reste, en plus petit : `[["Points", "…"], ["Manches", "…"], ["Éliminé", "…"], ["Fin", "…"]]`, 4 lignes au plus.
+  - `geste` : dessin animé à côté de `faire` : `taper`, `marteler`, `maintenir`, `choisir`, `dessiner` ou `pencher`.
 - `partage: true` : téléphones posés et partagés ; sinon chacun garde le sien.
 - `plateau: true` : le jeu s'affiche dans `#plateau` (plein écran) au lieu des deux moitiés.
 - `min` : nombre minimal de joueurs.
 - `reglages: { manches: 5 }` : réglages montrés à l'hôte (`duree`, `zones`, `manches`, `points`) et leur valeur de départ.
   Ils arrivent dans `api.duree`, `api.zones`, `api.manches`, `api.points`.
 - Tout ce qui est propre au jeu dans `style.css` se préfixe par `[data-mode=nom]`.
+
+## Fête du gagnant
+`fete.js` : canon à confettis, explosion et applaudissements sur la page de fin, sans rien écrire dans le jeu s'il finit par
+`s.fin(titre, lignes)`. Pas de fête si tout le monde est à égalité. Un jeu sans rangs dit s'il y a victoire : `ecran("fin", true)`.
+Les sons sont calculés par le code, aucun enregistrement n'est utilisé.
 
 ## Images de La Taupe
 `taupe-*.webp` sont calculées à l'avance avec Blender à partir de modèles 3D créés pour ce jeu.

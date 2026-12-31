@@ -7,6 +7,8 @@
   const ECART = 20;                           // tapes d'avance pour gagner tout de suite
   const ANNONCE = 4500, PRET = 2500, RESULTAT = 4000;
   const GRACE = 1800;                         // temps laissé aux derniers comptes pour arriver
+  const DOIGTS = 2;                           // doigts comptés en même temps ; les autres sont ignorés
+  const OUBLI = 700;                          // doigt posé depuis plus longtemps : il ne tape plus, sa place se libère (levée perdue par le navigateur)
   const MINIMUM = 40;                         // deux tapes plus rapprochées : une seule compte
   const EGALITES = 2, VIDES = 3;              // égalités avant tirage au sort ; matchs sans aucune tape avant d'arrêter
   const ENVOI = n => n > 8 ? 500 : 250;       // limite de messages de Supabase
@@ -29,16 +31,18 @@
     name: "Tir à la corde",
     plateau: true,
     min: 2,
-    consigne: "Garde ton téléphone en main. À ton match, tape le plus vite possible !",
-    regles: [
-      "Deux joueurs s'affrontent, les autres regardent la corde.",
-      "Au signal, tape le plus vite possible sur ton écran pour tirer la corde.",
-      `Gagne avec ${ECART} tapes d'avance, ou en menant après ${DUREE / 1000} secondes.`,
-      "Le perdant est éliminé, jusqu'à la finale. Nombre impair : un perdant est repêché."
-    ],
+    consigne: "Garde ton téléphone en main. À ton match, tape le plus vite possible, avec 2 doigts au maximum !",
+    regles: {
+      geste: "marteler",
+      faire: ["À ton match, tape le plus vite possible sur ton écran, avec 2 doigts au maximum."],
+      savoir: [["Match", `Gagne avec ${ECART} tapes d'avance, ou en menant après ${DUREE / 1000} secondes.`],
+        ["Attention", "Un troisième doigt ne compte pas."],
+        ["Éliminé", "Le perdant, jusqu'à la finale. Nombre impair : un perdant est repêché."]]
+    },
     corde,
     creer(api) {
       const s = SOCLE(api), type = GAMES.duel.type;
+      const doigts = new Map();             // doigts comptés, encore posés : numéro du doigt, heure du contact
       let match = null, tirs = {}, tape = null;
 
       const dessinCorde = m => `<div class="arene"><i></i><div class="corde"><div class="tireur">${s.badge(m.j1)}</div><span></span><b></b><span></span><div class="tireur">${s.badge(m.j2)}</div></div></div>` +
@@ -52,6 +56,10 @@
         if (!tape || SOCLE.courant !== s) return;
         e.preventDefault();
         const t = s.contact(e), i = Math.floor((t - tape.depart) / TRANCHE);
+        for (const [d, h] of doigts) if (t - h > OUBLI) doigts.delete(d);
+        if (doigts.size >= DOIGTS) return;            // troisième doigt : ignoré, sans gêner les deux autres
+        doigts.set(e.pointerId, t);
+        try { s.zone.setPointerCapture(e.pointerId); } catch {}   // la levée arrive ici même si l'élément touché a disparu
         if (t - tape.derniere < MINIMUM || i < 0 || i >= TRANCHES) return;
         tape.derniere = t;
         tape.total++;
@@ -60,7 +68,9 @@
         if (el) { el.textContent = tape.total; el.animate([{ transform: "scale(1.25)" }, { transform: "none" }], 90); }
         DESSINS.scintiller(s.zone, s.couleur(s.moi));
       };
+      s.zone.onpointerup = s.zone.onpointercancel = e => doigts.delete(e.pointerId);
       function jouerMatch(m) {
+        doigts.clear();
         const actuel = tape = { depart: performance.now(), derniere: -Infinity, total: 0, par: [] };
         (function envoyer() {
           if (tape !== actuel) return;
@@ -167,6 +177,7 @@
             s.afficher("bras vainqueur", `<div class="porteur">${s.badge(m.gagnant)}</div><h2>${s.nom(m.gagnant)}</h2><p>${gagne[m.titre]}</p>` +
               `<p>${m.sort ? "Tirage au sort" : `${m.tapes[m.gagnant]} tapes contre ${m.tapes[m.perdant]}`}</p>`);
             s.zone.style.setProperty("--c", s.teinte(m.gagnant));
+            if (m.titre === "Finale") FETE.lancer({ moi: m.gagnant === s.moi, n: s.ids.length, teinte: s.teinte(m.gagnant), epargner: "#plateau>*" });
             SONS.jouer(523, 659, 784);
           },
           fin(m) {

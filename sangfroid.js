@@ -138,10 +138,12 @@
     name: "Le Sang-froid",
     son: true,
     consigne: "Garde ton téléphone en main et le doigt sur le rond. Ne lâche jamais !",
-    regles: ["Pose un doigt sur le rond et ne le lâche plus.",
-      "Le rond finit par bouger : suis-le sans décoller le doigt.",
-      "Ne crois ni les messages ni les sons, même au nom des autres joueurs : tout est fait pour te piéger.",
-      "Le dernier à lâcher gagne."],
+    regles: {
+      geste: "maintenir",
+      faire: ["Pose un doigt sur le rond et ne le lâche plus.", "S'il bouge, suis-le sans décoller le doigt."],
+      savoir: [["Attention", "Messages et sons sont des pièges, même au nom des autres joueurs."],
+        ["Fin", "Le dernier à lâcher gagne."]]
+    },
     rond, PHRASES, ANONYMES, BRUITS,
     creer({ hote, moi, joueurs, styles, diffuser, ecran, presents }) {
       $("sangfroid")?.remove();

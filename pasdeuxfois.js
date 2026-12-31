@@ -142,12 +142,13 @@
     min: 2,
     reglages: { points: 200 },
     consigne: "Garde ton téléphone en main. Pioche des cartes, mais jamais deux fois le même numéro !",
-    regles: ({ points }) => [
-      "Pioche une carte, ou arrête-toi et garde tes points.",
-      "Un numéro vaut ses points. Le même deux fois : manche perdue ! Il y a douze 12, onze 11… un seul 1.",
-      "Sortie arrête un joueur, Triplette lui donne 3 cartes, Joker évite un doublon.",
-      `7 numéros différents : +15 et fin de la manche. La partie se joue en ${points || 200} points.`
-    ],
+    regles: ({ points }) => ({
+      geste: "choisir",
+      faire: ["À ton tour, touche : piocher une carte, ou t'arrêter et garder tes points."],
+      savoir: [["Attention", "Un numéro déjà reçu te fait perdre la manche ! Il y a douze 12, onze 11… un seul 1."],
+        ["Cartes", "Sortie arrête un joueur, Triplette lui donne 3 cartes, Joker évite un doublon."],
+        ["Points", `7 numéros différents : +15 et fin de la manche. La partie se joue en ${points || 200} points.`]]
+    }),
     PAQUET, valeur, partie,
     creer(api) {
       const s = SOCLE(api), dense = s.ids.length > 8;

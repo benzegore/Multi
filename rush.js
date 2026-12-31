@@ -41,12 +41,12 @@ GAMES.rush = {
   partage: true,
   reglages: { duree: 30 },
   consigne: "Touche seulement ton animal.",
-  regles: [
-    "Des symboles apparaissent sur tous les téléphones.",
-    "Touche seulement les tiens, sur n'importe quel téléphone : +1 point.",
-    "Si tu touches le symbole d'un autre, c'est lui qui marque le point.",
-    "Le plus de points à la fin du temps gagne."
-  ],
+  regles: {
+    geste: "taper",
+    faire: ["Touche ton animal dès qu'il apparaît, sur n'importe quel téléphone."],
+    savoir: [["Points", "+1 à chaque touche. Si tu touches l'animal d'un autre, le point est pour lui."],
+      ["Fin", "Le plus de points à la fin du temps gagne."]]
+  },
   rythmer,
   creer({ hote, moi, joueurs, styles, diffuser, ecran }) {
     const cases = [...document.querySelectorAll(".moitie")];
@@ -138,7 +138,7 @@ GAMES.rush = {
         `<li class="r${r + 1}${j.id === moi ? " toi" : ""}" style="--c:${styles[j.c][0]};--r:${r}"><b class="rang">${r + 1}</b>` +
         `<span class="perso">${DESSINS.badge(j.c)}</span>` +
         `<span class="nom">${DESSINS.nomHtml(j)}</span><b class="pts">${j.pts}</b></li>`).join("");
-      ecran("fin");
+      ecran("fin", joueurs.length > 1 && premier.pts > classement.at(-1).pts);
       SONS.jouer(523, 659, 784, 1046);
     }
 

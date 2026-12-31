@@ -24,12 +24,14 @@
     partage: true,
     reglages: { zones: 3 },
     consigne: "À ton tour, retiens où passe ton symbole.",
-    regles: ({ zones }) => [
-      `À ton tour, ton symbole passe sur ${zones} zones. Une même zone peut revenir.`,
-      "Retouche les mêmes zones, dans le même ordre, avant la fin du temps.",
-      "Si tu te trompes, tu es éliminé. Une zone de plus à chaque tour de table.",
-      "Le dernier en jeu gagne."
-    ],
+    regles: ({ zones }) => ({
+      geste: "taper",
+      faire: [`À ton tour, regarde ton animal passer sur ${zones} zones.`, "Puis retouche ces zones dans le même ordre."],
+      savoir: [["Attention", "Une même zone peut revenir. Le temps est limité."],
+        ["Éliminé", "Si tu te trompes de zone."],
+        ["Manches", "Une zone de plus à chaque tour de table."],
+        ["Fin", "Le dernier en jeu gagne."]]
+    }),
     creer({ hote, moi, joueurs, styles, diffuser, ecran, presents, zones: depart }) {
       const cases = [...document.querySelectorAll(".moitie")];
       const couleur = id => joueurs.find(j => j.id === id).c;

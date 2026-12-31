@@ -89,6 +89,20 @@ window.DESSINS = {
   cible: tuile,
   badgeEquipe: i => `<svg viewBox="0 0 100 100"><polygon points="${eclat(11, 48, 35, 50, 50)}" fill="${COULEURS[i]}" stroke="#111" stroke-width="4" stroke-linejoin="round"/>${symbole(i, 50, 50, 46, "#111")}</svg>`,
   cibleEquipe: i => `<svg viewBox="0 0 100 100"><polygon points="${eclat(12, 50, 36, 52, 53)}" fill="#111"/><polygon points="${eclat(12, 48, 35, 50, 50)}" fill="#fff" stroke="#111" stroke-width="2.5" stroke-linejoin="round"/>${symbole(i, 50, 50, 46, "#111", COULEURS[i])}</svg>`,
+  // geste à faire, sur l'écran des règles : taper, marteler, maintenir, choisir, dessiner, pencher
+  geste(nom = "taper") {
+    const tel = x => `<rect x="12" y="6" width="50" height="86" rx="8" fill="#111"/><rect x="17" y="13" width="40" height="72" fill="#6cc8ff"/>${x}`;
+    const main = `<g class="main"><g transform="translate(-20 -31) scale(.3)" stroke="#111" stroke-width="13" stroke-linejoin="round" stroke-linecap="round"><path fill="#ffc9a3" d="M186 262c-10-14 8-28 21-15l44 46c4-12 18-14 25-5 7-9 21-8 26 3 10-6 23 1 24 13l6 60-46 46-62-38c-14-9-36-30-48-40-12-12 4-28 20-17l24 15z"/><path fill="#fff" d="m274 398 62-54 60 60-60 60z"/></g></g>`;
+    const choc = `<g class="choc" stroke="#e3202b" stroke-width="4.5" stroke-linecap="round"><path d="M37 28v-9M25 33l-6-6M22 46h-8M49 33l5-6"/></g>`;
+    const dessin = {
+      taper: tel(choc) + main, marteler: tel(choc) + main,
+      maintenir: tel('<circle class="onde" cx="37" cy="46" r="15" fill="#ffd60a" stroke="#111" stroke-width="3"/>') + main,
+      choisir: tel([0, 1, 2, 3, 4, 5].map(i => `<rect x="${20 + 18 * (i % 2)}" y="${17 + 22 * (i >> 1)}" width="16" height="19" fill="${i === 3 ? "#ffd60a" : "#fff"}" stroke="#111" stroke-width="2.5"/>`).join("")) + main,
+      dessiner: tel('<rect x="17" y="13" width="40" height="72" fill="#fff"/><path d="M22 66c2-22 12-26 14-12s12 6 9-12" fill="none" stroke="#e3202b" stroke-width="5" stroke-linecap="round"/>') + main,
+      pencher: `<g class="penche"><rect x="25" y="8" width="50" height="84" rx="8" fill="#111"/><circle cx="50" cy="50" r="19" fill="#ffd60a" stroke="#fff" stroke-width="4"/><circle class="roule" cx="50" cy="50" r="7" fill="#e3202b" stroke="#111" stroke-width="3"/></g><path d="M13 34q-9 16 0 32M87 34q9 16 0 32" fill="none" stroke="#111" stroke-width="5" stroke-linecap="round"/>`
+    };
+    return `<svg class="geste ${nom}" viewBox="0 0 100 100" width="100" height="100">${dessin[nom] || dessin.taper}</svg>`;
+  },
   affiche: () => `<svg viewBox="0 0 360 400" preserveAspectRatio="xMidYMid slice"><g fill="#6cc8ff">${Array.from({ length: 18 }, (_, i) => { const a = i * 20 * Math.PI / 180, b = a + .17; return `<path d="M180 190L${180 + 420 * Math.cos(a)} ${190 + 420 * Math.sin(a)} ${180 + 420 * Math.cos(b)} ${190 + 420 * Math.sin(b)}z"/>`; }).join("")}</g>
   <g transform="rotate(-9 150 290)"><rect x="82" y="190" width="150" height="260" rx="20" fill="#111"/><rect x="92" y="204" width="130" height="118" fill="#e3202b"/><rect x="92" y="328" width="130" height="110" fill="#ffd60a"/>${symbole(0, 157, 268, 70, "#111")}</g>
   <g class="boum"><polygon points="${eclat(15, 178, 118, 188, 124, 1)}" fill="#111"/><polygon points="${eclat(15, 172, 114, 180, 116, 1)}" fill="#fff" stroke="#111" stroke-width="5"/><polygon points="${eclat(15, 146, 98, 180, 116, 1)}" fill="#ffd60a"/><text x="180" y="150" text-anchor="middle" transform="rotate(-8 180 116)" font-family="Bangers,Impact,sans-serif" font-size="104" fill="#e3202b" stroke="#111" stroke-width="14" stroke-linejoin="round" paint-order="stroke">RUSH !</text></g>
@@ -177,6 +191,21 @@ window.SONS = (() => {
       source.stop(debut + d + .01);
     }
   }
+  // son calculé d'avance (Float32Array) ; renvoie de quoi le faire taire en douceur
+  function echantillons(x, hz, v = 1, t = 0) {
+    if (!ouvrir() || audio.state !== "running") return;
+    const source = audio.createBufferSource(), g = audio.createGain();
+    source.buffer = audio.createBuffer(1, x.length, hz);
+    source.buffer.getChannelData(0).set(x);
+    g.gain.value = v * VOLUME;
+    source.connect(g).connect(audio.destination);
+    source.start(audio.currentTime + t);
+    return () => {
+      g.gain.setValueAtTime(v * VOLUME, audio.currentTime);
+      g.gain.linearRampToValueAtTime(0, audio.currentTime + .25);
+      source.stop(audio.currentTime + .3);
+    };
+  }
   function scene(sons) { if (ouvrir() && audio.state === "running") emettreScene(sons); }
   // sans réglage de la personne, le son suit le besoin du jeu choisi
   function besoin(oui) {
@@ -191,5 +220,5 @@ window.SONS = (() => {
     afficher();
   });
   afficher();
-  return { jouer, note, scene, besoin };
+  return { jouer, note, scene, echantillons, besoin };
 })();

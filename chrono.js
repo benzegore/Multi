@@ -25,12 +25,13 @@
     plateau: true,
     min: 2,
     consigne: "Garde ton téléphone en main. Appuie pile au bout de 7 secondes !",
-    regles: [
-      "Au signal, compte 7 secondes dans ta tête. Aucun compteur ne s'affiche.",
-      "Appuie quand tu penses que les 7 secondes sont passées.",
-      "Le plus loin du compte est éliminé. À plus de 8 joueurs, les deux plus loin.",
-      "Le dernier en jeu gagne."
-    ],
+    regles: {
+      geste: "taper",
+      faire: ["Au signal, compte 7 secondes dans ta tête.", "Appuie quand tu penses y être."],
+      savoir: [["Attention", "Aucun compteur ne s'affiche."],
+        ["Éliminé", "Le plus loin du compte. Les deux plus loin à plus de 8 joueurs."],
+        ["Fin", "Le dernier en jeu gagne."]]
+    },
     eliminer,
     creer(api) {
       const s = SOCLE(api);

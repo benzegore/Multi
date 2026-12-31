@@ -65,12 +65,13 @@
     min: 2,
     reglages: { manches: 3 },
     consigne: "Garde ton téléphone en main, à plat. Penche-le pour garder ta bille !",
-    regles: [
-      "Tiens ton téléphone à plat et penche-le pour faire rouler ta bille.",
-      "Garde-la sur le plateau. Il rétrécit, et le vent la pousse !",
-      "Plus tu tiens longtemps, plus tu marques de points.",
-      "Si ton téléphone demande l'accès aux mouvements, accepte. Sinon, tu joueras au doigt."
-    ],
+    regles: {
+      geste: "pencher",
+      faire: ["Tiens ton téléphone à plat et penche-le pour garder ta bille sur le plateau."],
+      savoir: [["Attention", "Le plateau rétrécit et le vent pousse la bille."],
+        ["Points", "Plus tu tiens longtemps, plus tu en marques."],
+        ["Accès", "Si ton téléphone demande l'accès aux mouvements, accepte. Sinon, tu joueras au doigt."]]
+    },
     rayon, souffle, pas, pesanteur, versEcran, MAX, MINI,
     creer(api) {
       const s = SOCLE(api), manches = api.manches;

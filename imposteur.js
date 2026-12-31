@@ -23,12 +23,12 @@
     min: 3,
     reglages: { manches: 3 },
     consigne: "Garde ton téléphone en main et cache ton écran. Démasque l'imposteur !",
-    regles: [
-      "Tout le monde reçoit le même symbole en secret, sauf l'imposteur. Ne montre pas ton écran.",
-      "Chacun à son tour dit un mot sur le symbole, sans le nommer. L'imposteur fait semblant de le connaître.",
-      "Ensuite, tout le monde vote pour désigner l'imposteur.",
-      "Démasqué : +1 point à ceux qui l'ont trouvé. Pas démasqué : +2 points pour l'imposteur."
-    ],
+    regles: {
+      geste: "maintenir",
+      faire: ["Garde le doigt posé pour voir ton symbole secret, sans le montrer.", "À ton tour, dis un mot dessus. Puis vote pour l'imposteur."],
+      savoir: [["Imposteur", "Lui seul n'a pas de symbole. Il fait semblant de le connaître."],
+        ["Points", "+1 si tu l'as trouvé et qu'il est démasqué. Sinon, +2 pour lui."]]
+    },
     depouiller,
     creer(api) {
       const s = SOCLE(api), manches = api.manches;

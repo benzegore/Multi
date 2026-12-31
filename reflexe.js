@@ -25,12 +25,12 @@
   GAMES.reflexe = {
     name: "Réflexe",
     reglages: { manches: 3 },
-    regles: [
-      "Attends que ton symbole apparaisse sur ton écran.",
-      "Appuie le plus vite possible dès que tu le vois.",
-      "Le premier marque le plus de points, le dernier zéro.",
-      "Appuyer trop tôt, ou ne pas appuyer en 5 secondes : −2 points."
-    ],
+    regles: {
+      geste: "taper",
+      faire: ["Attends que ton animal apparaisse.", "Appuie aussitôt, le plus vite possible !"],
+      savoir: [["Points", "Le premier en marque le plus, le dernier zéro."],
+        ["Faute", "Appuyer trop tôt, ou pas en 5 secondes : −2 points."]]
+    },
     consigne: "Garde ton téléphone en main. Appuie dès que ton symbole apparaît, pas avant !",
     compter,
     creer({ hote, moi, joueurs, styles, diffuser, ecran, manches }) {

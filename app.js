@@ -69,10 +69,13 @@ function scanner() {
   });
 }
 
-function ecran(nom) {
+// victoire : seulement pour la page de fin d'un jeu sans rang (équipes, tous ensemble)
+function ecran(nom, victoire) {
   for (const e of ["accueil", "partage", "installation", "scan", "entree", "salle", "regles", "jeu", "fin"]) $(e).hidden = e !== nom;
   SUIVI.ecran(nom);
   scrollTo(0, 0);
+  if (nom === "fin") FETE.fin(victoire, joueurs.length, !!GAMES[mode].partage);
+  else FETE.arreter();
 }
 function etat(texte) { document.querySelectorAll(".etat").forEach(e => { e.textContent = texte; }); }
 function compte(n) {
@@ -182,7 +185,8 @@ function montrerRegles(r) {
   if (regles?.id !== r.id) prets = new Set();
   regles = r;
   enCours = false;
-  const g = GAMES[mode], liste = g.regles || [g.consigne];
+  setTimeout(FETE.preparer, 400);
+  const g = GAMES[mode];
   $("titreregles").textContent = g.name;
   $("postes").textContent = g.partage ? "Posez tous les téléphones sur la table." : "Chacun garde son téléphone en main.";
   // chacun son téléphone : le joueur voit quel symbole est le sien
@@ -194,10 +198,16 @@ function montrerRegles(r) {
     symbole.querySelector("span").innerHTML = DESSINS.badge(j.c);
     symbole.querySelector("b").textContent = DESSINS.nom(j);
   }
-  $("listeregles").replaceChildren(...(typeof liste === "function" ? liste(r) : liste).map(texte => {
-    const li = document.createElement("li"), p = document.createElement("p");
-    p.textContent = texte;
-    li.append(p);
+  // ce que le joueur fait à l'écran d'abord, en grand ; le reste (points, manches…) à part. Un simple tableau de textes : tout est « à savoir »
+  let textes = typeof g.regles === "function" ? g.regles(r) : g.regles || {};
+  if (Array.isArray(textes)) textes = { savoir: textes.map(t => ["", t]) };
+  const balise = (nom, texte) => Object.assign(document.createElement(nom), { textContent: texte });
+  $("geste").innerHTML = DESSINS.geste(textes.geste);
+  $("faire").replaceChildren(...(textes.faire || [g.consigne]).map(t => balise("p", t)));
+  $("savoir").replaceChildren(...(textes.savoir || []).map(([titre, texte]) => {
+    const li = document.createElement("li");
+    if (titre) li.append(balise("b", titre));
+    li.append(balise("p", texte));
     return li;
   }));
   $("forcer").hidden = !hote;

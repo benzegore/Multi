@@ -152,12 +152,13 @@ applaudirait au mauvais moment d'un spectacle ?`.split("\n").map(q => "Qui " + q
     min: 3,
     reglages: { manches: 8 },
     consigne: "Garde ton téléphone en main. Vote en secret comme la majorité !",
-    regles: [
-      "Une question s'affiche, par exemple « Qui arrive toujours en retard ? ».",
-      "Vote en secret pour un joueur. Tu peux voter pour toi.",
-      "Tu gagnes 1 point si tu as voté comme le plus grand nombre.",
-      "Égalité en tête : les deux réponses comptent. Que des votes différents : aucun point."
-    ],
+    regles: {
+      geste: "choisir",
+      faire: ["Lis la question et touche le joueur qui lui correspond le mieux."],
+      savoir: [["Secret", "Personne ne voit ton vote. Tu peux voter pour toi."],
+        ["Points", "+1 si tu as voté comme le plus grand nombre."],
+        ["Égalité", "En tête, les deux réponses comptent. Si tous les votes diffèrent : 0 point."]]
+    },
     depouiller, QUESTIONS,
     creer(api) {
       const s = SOCLE(api), manches = api.manches;
