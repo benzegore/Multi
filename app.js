@@ -133,7 +133,7 @@ function recevoir(m) {
     regles = null;
     reglesFinies = m.r;
     ecran("jeu");
-    if (hote) SUIVI.compter(m.mode, GAMES[m.mode].name, m.joueurs.length);   // statistiques d'admin.html
+    if (hote) SUIVI.compter(m.mode, GAMES[m.mode].name, m.joueurs.length, m.joueurs.map(j => j.nom || ""));   // statistiques d'admin.html
     // aucun reste du jeu précédent (tuiles, classes, éléments ajoutés)
     $("jeu").innerHTML = JEU_VIDE;
     delete $("jeu").dataset.equipe;

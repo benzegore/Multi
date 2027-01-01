@@ -37,6 +37,13 @@
 #jeux li{position:relative;padding:6px 8px;display:flex;justify-content:space-between;gap:12px}
 #jeux li::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--part);background:#6cc8ff}
 #jeux span{position:relative;overflow-wrap:anywhere}#jeux span+span{flex:none}
+#joueursprives{display:grid;gap:16px;margin-top:14px}
+#identifier{display:grid;gap:12px;background:#fff;border:4px solid #111;padding:14px}
+#identifier .btn{font-size:22px;min-height:48px}
+#liste{width:100%;border-collapse:collapse;background:#fff;border:4px solid #111}
+#liste th,#liste td{padding:8px 6px;text-align:left;border-bottom:2px solid #1113}
+#liste th{font-size:15px}#liste td:first-child{overflow-wrap:anywhere}#liste td:last-child{text-align:right}#liste td:nth-child(2){font-size:22px}
+#liste button{min-height:44px;padding:4px 8px;background:#fff;border:2px solid #111;font-size:15px}
 .note{background:#fff;border:3px solid #111;padding:8px 12px;font-size:16px}
 #note{background:#fff;border:3px solid #111;padding:8px 12px;font-size:16px}
 @media(min-width:600px){#chiffres{grid-template-columns:2fr 1fr 1fr}#chiffres div:first-child{grid-column:auto}#chiffres div{display:grid;align-content:center}}
@@ -66,6 +73,19 @@
     </div>
     <ol id="jeux" hidden></ol>
     <p class="note" id="aide" hidden></p>
+  </section>
+  <section id="joueursprives">
+    <h2>Joueurs</h2>
+    <p class="note" id="etatjoueurs" role="status">Cette liste contient des pseudos : elle ne s'ouvre qu'avec ton compte.</p>
+    <form id="identifier">
+      <label class="champ">Adresse e-mail <input id="mail" type="email" required autocomplete="username"></label>
+      <label class="champ">Mot de passe <input id="passe" type="password" required autocomplete="current-password"></label>
+      <button class="btn prim">Ouvrir la liste</button>
+    </form>
+    <div id="prive" hidden>
+      <table id="liste"><thead><tr><th>Pseudo</th><th>Parties</th><th></th></tr></thead><tbody></tbody></table>
+    </div>
+    <button class="mini" id="fermer" hidden>Me déconnecter</button>
   </section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -141,6 +161,59 @@ function afficherStats() {
 }
 $("periodes").onclick = e => { if (e.target.dataset.p) { periode = e.target.dataset.p; afficherStats(); } };
 
+// ---- joueurs, réservé à l'administrateur ----
+// Le contrôle est fait par la base de données (joueurs.sql), pas par cette page.
+// Connexion rangée à part : sur le même téléphone, le jeu garde sa clé publique.
+let prive;
+function fermerListe(texte) {
+  $("liste").tBodies[0].replaceChildren();
+  $("prive").hidden = $("fermer").hidden = true;
+  $("identifier").hidden = false;
+  $("etatjoueurs").textContent = texte;
+}
+async function chargerJoueurs() {
+  const { data, error, status } = await prive.rpc("liste_joueurs");
+  if (error) {
+    if (status === 401 || status === 403) { await prive.auth.signOut({ scope: "local" }); return fermerListe("Ce compte n'a pas accès à la liste."); }
+    $("fermer").hidden = false;
+    $("identifier").hidden = true;
+    return void ($("etatjoueurs").textContent = status === 404 ? "Liste pas encore activée : il reste à exécuter joueurs.sql dans Supabase." : "Liste indisponible pour le moment.");
+  }
+  $("identifier").hidden = true;
+  $("prive").hidden = $("fermer").hidden = false;
+  const s = n => n > 1 ? "s" : "";
+  $("etatjoueurs").textContent = `${data.pseudos} pseudo${s(data.pseudos)}, avec le nombre de parties jouées sur 90 jours. `
+    + "Deux personnes avec le même pseudo sont réunies, une personne qui change de pseudo apparaît deux fois."
+    + (data.pseudos > data.liste.length ? ` Les ${data.liste.length} premiers sont affichés.` : "");
+  $("liste").tBodies[0].replaceChildren(...data.liste.map(j => {
+    const tr = document.createElement("tr"), b = document.createElement("button");
+    for (const v of [j.pseudo, j.parties]) tr.insertCell().textContent = v;
+    b.textContent = "Effacer";
+    b.setAttribute("aria-label", "Effacer " + j.pseudo);
+    b.onclick = async () => {
+      if (!confirm(`Effacer définitivement « ${j.pseudo} » et son nombre de parties ?`)) return;
+      const { error } = await prive.rpc("effacer_joueur", { p_pseudo: j.pseudo });
+      if (error) return void ($("etatjoueurs").textContent = "L'effacement n'a pas marché, réessaie.");
+      chargerJoueurs();
+    };
+    tr.insertCell().append(b);
+    return tr;
+  }));
+}
+function ouvrirJoueurs() {
+  prive = supabase.createClient(CONFIG.url, CONFIG.key, { auth: { storageKey: "rush-admin" } });
+  $("identifier").onsubmit = async e => {
+    e.preventDefault();
+    $("etatjoueurs").textContent = "Connexion…";
+    const { error } = await prive.auth.signInWithPassword({ email: $("mail").value.trim(), password: $("passe").value });
+    $("passe").value = "";
+    if (error) return void ($("etatjoueurs").textContent = error.status === 400 ? "Adresse ou mot de passe incorrect." : "Connexion impossible pour le moment.");
+    chargerJoueurs();
+  };
+  $("fermer").onclick = async () => { await prive.auth.signOut({ scope: "local" }); fermerListe("Liste fermée."); };
+  prive.auth.getSession().then(({ data }) => { if (data.session) chargerJoueurs(); });
+}
+
 if (!window.supabase || !window.CONFIG?.url || !CONFIG.key) lien("Connexion impossible : recharge la page.", "non");
 else {
   client = supabase.createClient(CONFIG.url, CONFIG.key);
@@ -155,6 +228,7 @@ else {
   });
   setInterval(afficher, 10000);      // les durées
   chargerStats();
+  ouvrirJoueurs();
   setInterval(() => { if (!document.hidden) chargerStats(); }, 60000);
 }
 </script>

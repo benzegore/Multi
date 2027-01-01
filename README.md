@@ -27,9 +27,13 @@ ouvertes, le jeu et le nombre de joueurs de chacune, sans pseudo ni code de sall
 pas protégée : toute personne qui a l'adresse peut l'ouvrir. L'hôte signale sa salle avec `suivi.js`.
 
 Statistiques (parties lancées, joueurs, jeux) : coller une fois `statistiques.sql` dans Supabase > SQL Editor, puis Run.
-Sans cela, le jeu et le reste de la page fonctionnent normalement. Aucune donnée personnelle n'est enregistrée.
+Sans cela, le jeu et le reste de la page fonctionnent normalement. Ces totaux ne contiennent aucun pseudo.
 « Joueurs » additionne le plus grand nombre de joueurs de chaque salle : un groupe qui enchaîne dix parties compte une fois.
 La clé du jeu est publique : quelqu'un de malveillant pourrait fausser les comptes, pas lire ni effacer la table.
+
+Liste des joueurs (nombre de parties de chaque pseudo) : créer son compte dans Supabase > Authentication > Users,
+puis coller une fois `joueurs.sql` dans SQL Editor. La liste ne s'ouvre qu'avec ce compte, contrôlé par la base de données.
+Les comptes par pseudo sont effacés après 90 jours. L'écran du pseudo prévient les joueurs : garder ce texte à jour si les données changent.
 
 ## Installer le jeu sur un appareil
 - Android, Chrome ou Edge sur ordinateur : bouton « Installer le jeu » sur la page d'accueil.

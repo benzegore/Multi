@@ -1,7 +1,7 @@
 // Réseau d'abord : une mise à jour du dépôt est visible dès l'ouverture suivante.
 // Le cache ne sert que si le réseau ne répond pas.
 const PREFIXE = "rush-";
-const CACHE = PREFIXE + "v25";
+const CACHE = PREFIXE + "v26";
 const FICHIERS = ["./", "style.css", "bangers.woff2", "comic-neue.woff2", "config.js", "dessins.js", "fete.js", "horloge.js", "veille.js", "scanner.js", "jsqr.js", "rush.js", "memory.js", "reflexe.js", "duel.js", "suivi.js", "socle.js", "bombe.js", "intrus.js", "chrono.js", "territoire.js", "imposteur.js", "taupe.js", "taupe-taupe.webp", "taupe-herisson.webp", "taupe-foret1.webp", "taupe-foret2.webp", "coffre.js", "sangfroid.js", "dessin.js", "quidenous.js", "brasdefer.js", "pluspetit.js", "equilibriste.js", "pasdeuxfois.js", "app.js", "installer.js", "manifest.webmanifest", "icon-192.png"];
 const CDN = ["https://cdn.jsdelivr.net", "https://cdnjs.cloudflare.com"];
 

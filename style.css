@@ -578,3 +578,6 @@ h2{font-size:40px;line-height:1}#info{background:#ffd60a;border:3px solid #111;w
 @media(max-height:700px){#plateau.manche-finie{padding-top:54px}.manche-finie~.voir-scores{top:10px;height:40px}.voir-scores{top:13px}.scores{inset:64px 8px 8px;padding:5px}.scores h3{font-size:24px}}
 @media(orientation:landscape) and (max-height:600px){.voir-scores{left:75%;top:10px;height:40px}#plateau.doublon .barre{min-height:40px}.scores{inset:54px 8px 8px}.scores h3{display:none}.scores>div{grid-template-rows:40px 26px;grid-auto-rows:minmax(0,24px)}.scores .tete svg{width:24px;height:24px}}
 @media(min-height:701px) and (max-height:860px){#regles:has(#monsymbole:not([hidden])){gap:8px}}
+
+/* Information sur les données, écran du pseudo */
+.avis{font-size:15px;line-height:1.3}
