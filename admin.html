@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="style.css">
 <style>
 #admin{max-width:46rem;gap:18px}
-#admin h2{font-size:38px}
+#admin h2{font-size:38px}#admin .haut{margin:0}
 #lien{font-size:16px;background:#fff;border:3px solid #111;padding:2px 10px;width:max-content;max-width:100%}
 #lien.ok{background:#8ff0b4}#lien.non{background:#e3202b;color:#fff}
 #chiffres{display:grid;grid-template-columns:1fr 1fr;gap:16px}
@@ -52,6 +52,7 @@
 <body>
 <div class="decor" aria-hidden="true"></div>
 <main class="ecran" id="admin">
+  <div class="haut"><button class="mini" id="actualiser">Actualiser</button><button class="mini" id="versjoueurs">Liste des joueurs</button></div>
   <h2>Parties en cours</h2>
   <p id="lien" role="status">Connexion…</p>
   <div id="chiffres">
@@ -93,6 +94,23 @@
 <script src="suivi.js"></script>
 <script>
 const $ = id => document.getElementById(id);
+// Le navigateur garde les fichiers plusieurs minutes : les redemander au site avant de recharger.
+// La connexion de l'administrateur est rangée à part et n'est pas perdue.
+$("actualiser").onclick = async () => {
+  const b = $("actualiser");
+  b.disabled = true;
+  b.textContent = "Actualisation…";
+  try {
+    const r = await Promise.all([location.pathname + location.search, "style.css", "config.js", "suivi.js"].map(f => fetch(f, { cache: "reload" })));
+    if (r.some(x => !x.ok)) throw 0;
+    location.reload();
+  } catch {
+    b.disabled = false;
+    b.textContent = "Pas de réseau, réessayer";
+  }
+};
+$("versjoueurs").onclick = () => $("joueursprives").scrollIntoView({ behavior: "smooth" });
+
 let client, canal, relie = false, enJeu = "", stats, periode = "semaine";
 
 function lien(texte, classe) { $("lien").textContent = texte; $("lien").className = classe; }
