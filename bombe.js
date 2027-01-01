@@ -7,6 +7,7 @@
   const FLAMBEE = 160;           // la mèche part d'un coup : trop court pour réagir en la voyant
   const SURSIS = [550, 1000];    // à l'arrivée, temps au hasard sans explosion ; il fond avec la mèche
   const PLANCHER = 500;          // mais jamais moins : une bombe qui revient doit toujours se voir avant d'exploser
+  const MINI = 5000;             // aucune bombe n'explose avant, comptées depuis son apparition ; rien ne l'indique à l'écran
   const VIEILLE = 25000;         // au-delà, la bombe finit vite, même si tout le monde est très rapide
   // Seul le téléphone qui tient la bombe sait si elle a explosé ou s'il l'a renvoyée : l'hôte attend son message.
   const GRACE = 900;             // attente si ce téléphone a quitté la partie
@@ -66,9 +67,9 @@
     }
     return { cumul };
   }
-  // tenue : { n, a, cumul } ; heures en ms depuis l'arrivée de la bombe
-  function echeance(meche, graine, seuil, { n, a, cumul }) {
-    const debut = a + sursis(meche, graine, n, a);
+  // vue : apparition de la bombe chez ce téléphone. tenue : { n, a, cumul } ; heures en ms depuis l'arrivée de la bombe
+  function echeance(meche, graine, seuil, { n, a, cumul }, vue = 0) {
+    const debut = Math.max(vue + MINI, a + sursis(meche, graine, n, a));
     return { debut, fin: bruler(meche, cumul, debut, Infinity, seuil).explose + FLAMBEE };
   }
   const allumer = () => ({ graine: Math.floor(Math.random() * 2 ** 32), seuil: -Math.log(1 - Math.random()) });
@@ -160,7 +161,7 @@
       // Arrivée en retard : son temps commence quand elle s'affiche, pas avant.
       function tenir(b) {
         b.a = Math.max(b.a, HORLOGE.heure());
-        const { debut, fin } = echeance(feu.meche, feu.graine, feu.seuil, { n: b.n, a: b.a - feu.debut, cumul: b.cumul });
+        const { debut, fin } = echeance(feu.meche, feu.graine, feu.seuil, { n: b.n, a: b.a - feu.debut, cumul: b.cumul }, feu.vue);
         return { ...b, calme: feu.debut + debut, fin: feu.debut + fin };
       }
       // renvoie false si cette bombe, ou une plus récente, est déjà connue
@@ -225,7 +226,7 @@
             vivants = m.vivants;
             s.afficher("info", `<h2>${vivants.length === 2 ? "Finale" : "Attention à la bombe !"}</h2><div class="tetes">${vivants.map(s.badge).join("")}</div>` +
               `<p>${vivants.length === 2 ? vivants.map(s.nom).join(" contre ") : vivants.length + " joueurs encore en jeu"}</p>`);
-            feu = { graine: m.graine, seuil: m.seuil, debut: m.debut, meche: tresser(m.graine) };
+            feu = { graine: m.graine, seuil: m.seuil, debut: m.debut, meche: tresser(m.graine), vue: Math.max(0, HORLOGE.heure() - m.debut) };   // vue > 0 : annonce reçue en retard
             bombe = visee = null;
             suivre(tenir({ b: m.b, n: 0, qui: m.qui, a: m.debut, cumul: 0 }));
           },

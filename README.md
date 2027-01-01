@@ -77,7 +77,7 @@ puis l'ajouter dans `index.html` avant `app.js` et dans la liste `FICHIERS` de `
 Les sons sont calculés par le code, aucun enregistrement n'est utilisé.
 
 ## Son d'apparition
-Quand une cible surgit et qu'il faut la toucher, appeler `SONS.surgir()` juste après l'avoir affichée (Rush, Duel, Réflexe, L'Intrus, La Taupe).
+Quand une cible surgit et qu'il faut la toucher, appeler `SONS.surgir()` juste après l'avoir affichée (Rush, Duel, Réflexe, L'Intrus, La Taupe, Le dernier en jeu).
 
 ## Images de La Taupe
 `taupe-*.webp` sont calculées à l'avance avec Blender à partir de modèles 3D créés pour ce jeu.
@@ -90,3 +90,7 @@ ou sans capteur, la bille se dirige avec le doigt.
 
 ## Dessin mystère et Qui de nous ?
 Les mots sont dans `MOTS` (`dessin.js`, une famille par ligne), les questions dans `QUESTIONS` (`quidenous.js`, une par ligne).
+
+## Le dernier en jeu
+Réglages en haut de `dernier.js` : rythme et nombre des clignotements, temps pour trouver son animal. Garder moins de
+3 clignotements par seconde : au-delà, ils peuvent déclencher une crise chez une personne photosensible.
