@@ -5,7 +5,7 @@
 window.SUIVI = (() => {
   const CANAL = "suivi-salles";
   const etat = { jeu: "", joueurs: 0, phase: "salle", depuis: 0, ouverte: 0 };
-  let canal, relie = false, envoye = "", attente;
+  let client, canal, relie = false, envoye = "", attente;
 
   function envoyer() {
     attente = 0;
@@ -23,10 +23,24 @@ window.SUIVI = (() => {
     etat.depuis = Date.now();
     bientot();
   }
+  // ---- statistiques : une ligne par partie lancée, dans la table créée par statistiques.sql ----
+  const hasard = () => Math.random().toString(36).slice(2, 12).padEnd(10, "0") + Date.now().toString(36);
+  const SALLE = hasard();      // change à chaque ouverture du jeu : ne permet de reconnaître personne
+  async function noter(ligne, essais) {
+    try {
+      const { error, status } = await client.rpc("compter_partie", ligne);
+      // réseau coupé (0) ou serveur en panne : nouvel essai, sans risque de doublon. Table absente (404) : tant pis.
+      if (error && essais > 1 && (!status || status >= 500)) setTimeout(noter, 15000, ligne, essais - 1);
+    } catch {}
+  }
   return {
     CANAL,
-    demarrer(client) {
+    compter(jeu, nom, joueurs) {
+      noter({ p_partie: hasard(), p_salle: SALLE, p_jeu: jeu, p_nom: nom.slice(0, 40), p_joueurs: joueurs }, 4);
+    },
+    demarrer(c) {
       if (canal) return;
+      client = c;
       etat.ouverte = etat.depuis = Date.now();
       try {
         canal = client.channel(CANAL, { config: { presence: { key: Math.random().toString(36).slice(2, 12) } } });

@@ -25,6 +25,19 @@
 #salles b{display:block;font:400 26px/1.1 Bangers,Impact,sans-serif}
 #salles span{flex:none;text-align:right}
 .perime{opacity:.4}
+#stats{display:grid;gap:16px;margin-top:14px}
+#periodes{display:grid;grid-template-columns:1.5fr 1fr 1.1fr 1fr;gap:8px}
+@media(max-width:359px){#periodes{grid-template-columns:1fr 1fr}}
+#periodes button{min-height:48px;padding:4px;background:#fff;border:3px solid #111;font-size:16px;line-height:1.1}
+#periodes [aria-pressed=true]{background:#111;color:#fff}
+#totaux{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+#totaux div{text-align:center;padding:12px 8px}
+#totaux b{display:block;font:400 60px/1 Bangers,Impact,sans-serif}
+#jeux{display:grid;gap:4px;background:#fff;border:4px solid #111;padding:12px}
+#jeux li{position:relative;padding:6px 8px;display:flex;justify-content:space-between;gap:12px}
+#jeux li::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--part);background:#6cc8ff}
+#jeux span{position:relative;overflow-wrap:anywhere}#jeux span+span{flex:none}
+.note{background:#fff;border:3px solid #111;padding:8px 12px;font-size:16px}
 #note{background:#fff;border:3px solid #111;padding:8px 12px;font-size:16px}
 @media(min-width:600px){#chiffres{grid-template-columns:2fr 1fr 1fr}#chiffres div:first-child{grid-column:auto}#chiffres div{display:grid;align-content:center}}
 </style>
@@ -41,13 +54,26 @@
   </div>
   <ol id="salles"></ol>
   <p id="note">Seules les salles dont l'hôte a la dernière version du jeu sont comptées. Une salle disparaît quand l'hôte la quitte ou verrouille son téléphone, parfois avec une minute de retard.</p>
+  <section id="stats">
+    <h2>Statistiques</h2>
+    <p class="note" id="etatstats" role="status">Chargement…</p>
+    <div id="periodes" role="group" aria-label="Période" hidden>
+      <button data-p="jour">Aujourd'hui</button><button data-p="semaine">7 jours</button><button data-p="mois">30 jours</button><button data-p="total">Total</button>
+    </div>
+    <div id="totaux" hidden>
+      <div class="carte"><b id="lancees"></b><span id="motlancees"></span></div>
+      <div class="carte"><b id="venus"></b><span id="motvenus"></span></div>
+    </div>
+    <ol id="jeux" hidden></ol>
+    <p class="note" id="aide" hidden></p>
+  </section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
 <script src="suivi.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-let canal, relie = false;
+let client, canal, relie = false, enJeu = "", stats, periode = "semaine";
 
 function lien(texte, classe) { $("lien").textContent = texte; $("lien").className = classe; }
 function nombre(id, n, un, plusieurs) { $(id).textContent = n; $("mot" + id).textContent = n > 1 ? plusieurs : un; }
@@ -69,6 +95,9 @@ function afficher() {
   nombre("parties", parties, "partie en cours", "parties en cours");
   nombre("ouvertes", salles.length, "salle ouverte", "salles ouvertes");
   nombre("joueurs", salles.reduce((n, s) => n + s.joueurs, 0), "joueur", "joueurs");
+  // une partie vient de démarrer ou de finir : chiffres à jour sans attendre la minute
+  const signe = salles.filter(s => s.phase === "partie").map(s => s.depuis).sort().join();
+  if (signe !== enJeu) { enJeu = signe; setTimeout(chargerStats, 1500); }
   document.title = `(${parties}) Parties en cours`;
   $("salles").replaceChildren(...salles.map(s => {
     const li = document.createElement("li"), p = document.createElement("p"), b = document.createElement("b"), d = document.createElement("span");
@@ -81,9 +110,41 @@ function afficher() {
     return li;
   }));
 }
+// ---- statistiques ----
+async function chargerStats() {
+  let r;
+  try { r = await client.rpc("statistiques"); } catch { r = { error: {} }; }
+  if (r.data?.periodes) { stats = r.data; return afficherStats(); }
+  // en panne passagère, garder les derniers chiffres affichés
+  if (!stats) $("etatstats").textContent = r.status === 404 ? "Statistiques pas encore activées : il reste à exécuter statistiques.sql dans Supabase."
+    : "Statistiques indisponibles pour le moment.";
+}
+function afficherStats() {
+  const s = stats.periodes[periode], max = Math.max(1, ...s.jeux.map(j => j.parties));
+  $("etatstats").hidden = true;
+  for (const id of ["periodes", "totaux", "aide"]) $(id).hidden = false;
+  document.querySelectorAll("#periodes button").forEach(b => b.setAttribute("aria-pressed", b.dataset.p === periode));
+  nombre("lancees", s.parties, "partie lancée", "parties lancées");
+  nombre("venus", s.joueurs, "joueur", "joueurs");
+  $("jeux").hidden = !s.jeux.length;
+  $("jeux").replaceChildren(...s.jeux.map(j => {
+    const li = document.createElement("li"), nom = document.createElement("span"), n = document.createElement("span");
+    li.style.setProperty("--part", 100 * j.parties / max + "%");
+    nom.textContent = j.nom;
+    n.textContent = `${j.parties} ${j.parties > 1 ? "parties" : "partie"}, ${j.joueurs} ${j.joueurs > 1 ? "joueurs" : "joueur"}`;
+    li.append(nom, n);
+    return li;
+  }));
+  const debut = stats.debut && new Date(stats.debut).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+  $("aide").textContent = (debut ? `Compté depuis le ${debut}. ` : "Aucune partie comptée pour l'instant. ")
+    + "Un groupe qui enchaîne plusieurs parties dans la même salle compte une seule fois dans les joueurs. Une même personne qui revient plus tard est recomptée.";
+}
+$("periodes").onclick = e => { if (e.target.dataset.p) { periode = e.target.dataset.p; afficherStats(); } };
+
 if (!window.supabase || !window.CONFIG?.url || !CONFIG.key) lien("Connexion impossible : recharge la page.", "non");
 else {
-  canal = supabase.createClient(CONFIG.url, CONFIG.key).channel(SUIVI.CANAL, {
+  client = supabase.createClient(CONFIG.url, CONFIG.key);
+  canal = client.channel(SUIVI.CANAL, {
     config: { presence: { enabled: true } }      // sans cela, Supabase n'envoie rien à une page qui écoute sans se signaler
   });
   canal.on("presence", { event: "sync" }, afficher).subscribe(statut => {
@@ -93,6 +154,8 @@ else {
     afficher();
   });
   setInterval(afficher, 10000);      // les durées
+  chargerStats();
+  setInterval(() => { if (!document.hidden) chargerStats(); }, 60000);
 }
 </script>
 </body>

@@ -26,6 +26,11 @@ Ouvrir `admin.html` à la suite de l'adresse du jeu. La page montre en direct le
 ouvertes, le jeu et le nombre de joueurs de chacune, sans pseudo ni code de salle. Aucun lien du jeu n'y mène, mais elle n'est
 pas protégée : toute personne qui a l'adresse peut l'ouvrir. L'hôte signale sa salle avec `suivi.js`.
 
+Statistiques (parties lancées, joueurs, jeux) : coller une fois `statistiques.sql` dans Supabase > SQL Editor, puis Run.
+Sans cela, le jeu et le reste de la page fonctionnent normalement. Aucune donnée personnelle n'est enregistrée.
+« Joueurs » additionne le plus grand nombre de joueurs de chaque salle : un groupe qui enchaîne dix parties compte une fois.
+La clé du jeu est publique : quelqu'un de malveillant pourrait fausser les comptes, pas lire ni effacer la table.
+
 ## Installer le jeu sur un appareil
 - Android, Chrome ou Edge sur ordinateur : bouton « Installer le jeu » sur la page d'accueil.
 - iPhone, iPad : bouton Partager, puis « Sur l'écran d'accueil ».

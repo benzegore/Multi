@@ -364,7 +364,7 @@
             const rangs = s.parPoints(m.gains)[1];
             s.afficher("liste manche-finie", `<h2>${m.gagnee ? "Dernière manche !" : `Fin de la manche ${m.n}`}</h2>` +
               (m.egalite ? '<p class="enjeu">Égalité en tête : encore une manche !</p>' : "") +
-              s.tableau(rangs.map(({ id }) => ({ id, gain: m.etats[id] === "saute" ? "0" : "+" + m.gains[id], classe: m.etats[id] === "saute" ? "sorti" : "",
+              s.tableau(rangs.map(({ id }) => ({ id, total: m.totaux[id], gain: m.etats[id] === "saute" ? "0" : "+" + m.gains[id], classe: m.etats[id] === "saute" ? "sorti" : "",
                 info: m.etats[id] === "saute" ? "manche perdue" : numeros(m.mains[id]).length === 7 ? "7 numéros !" : (n => n + (n > 1 ? " numéros" : " numéro"))(numeros(m.mains[id]).length) }))));
             SONS.jouer(523, 659, 784);
           },
