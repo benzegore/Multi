@@ -28,11 +28,12 @@
   function* partie({ ids, objectif, melanger, premier }) {
     const totaux = Object.fromEntries(ids.map(id => [id, 0]));
     let pioche = melanger(PAQUET), defausse = [], donneur = premier, attente = null, manche = 0;
+    const detail = [];                        // gains de chaque manche finie, dans l'ordre de ids ; null : manche perdue
     let mains, etats, posees, finie;
 
     const actifs = () => ids.filter(id => etats[id] === "joue");
     const table = () => ({ n: manche, mains: Object.fromEntries(ids.map(id => [id, [...mains[id]]])), etats: { ...etats },
-      totaux: { ...totaux }, reste: pioche.length });
+      totaux: { ...totaux }, detail: [...detail], reste: pioche.length });
     // un évènement attend l'étape suivante : s'il est suivi d'une question, les deux partent dans le même message
     function* montrer(evt) { yield* vider(); attente = { type: "table", evt, ...table() }; }
     function* vider() { const e = attente; attente = null; if (e) yield e; }
@@ -115,6 +116,7 @@
       yield* vider();
       const gains = Object.fromEntries(ids.map(id => [id, etats[id] === "saute" ? 0 : valeur(mains[id])]));
       for (const id of ids) totaux[id] += gains[id];
+      detail.push(ids.map(id => etats[id] === "saute" ? null : gains[id]));
       const haut = Math.max(...Object.values(totaux)), tete = ids.filter(id => totaux[id] === haut);
       const gagnee = haut >= objectif && tete.length === 1;
       yield { type: "bilan", ...table(), gains, gagnee, egalite: haut >= objectif && !gagnee };
@@ -240,7 +242,7 @@
         const main = m.mains[id], n = numeros(main).length, e = m.etats[id];
         const etat = e === "stop" ? "Arrêt" : e === "saute" ? "Perdu" : `${n} / 7`, rangee = [...numeros(main).sort((x, y) => x - y), ...main.filter(c => c === "joker"), ...main.filter(c => typeof c !== "number" && c !== "joker")];
         return `<button data-id="${id}" class="siege ${e}${toi(id) ? " toi" : ""}${(q ? q.id : m.evt?.id) === id ? " actif" : ""}" style="--c:${s.teinte(id)}">` +
-          `${s.badge(id)}<span>${s.nom(id)}</span><b>${e === "saute" ? 0 : valeur(main)}</b><i>${etat}</i><u>${rangee.map(puce).join("")}</u></button>`;
+          `${s.badge(id)}<span>${s.nom(id)}</span><i>${etat}</i><u>${rangee.map(puce).join("")}</u></button>`;
       };
       // une carte en tout petit, sous le nom de chaque joueur
       const puce = c => c === "joker" ? `<em style="--k:${FOND.joker[0]}" class="plein">J</em>` : typeof c === "number" ? `<em style="--k:${COULEUR[c]}">${c}</em>` : `<em class="or">${c === "x2" ? "×2" : c}</em>`;
@@ -251,7 +253,7 @@
         const nums = numeros(main).sort((x, y) => x - y), autres = main.filter(c => typeof c !== "number");
         const double = etat === "saute" ? nums.findIndex((c, i) => nums.indexOf(c) !== i) : -1;
         zone.className = `mamain ${etat}${toi(id) ? "" : " autre"}`;
-        zone.innerHTML = `<p>${toi(id) ? (etat === "saute" ? "Manche perdue" : `Ta main : <b>${valeur(main)}</b>`) : `Main de ${s.nom(id)} : ${etat === "saute" ? "perdue" : `<b>${valeur(main)}</b>`}`}${toi(id) ? "" : '<button class="retour-main">Voir ma main</button>'}</p>` +
+        zone.innerHTML = `<p>${toi(id) ? (etat === "saute" ? "Manche perdue" : "Ta main") : `Main de ${s.nom(id)}${etat === "saute" ? " : perdue" : ""}`}${toi(id) ? "" : '<button class="retour-main">Voir ma main</button>'}</p>` +
           `<div>${nums.map((c, i) => carte(c, i === double ? "fatale" : "")).join("")}${Array(Math.max(0, 7 - nums.length)).fill('<div class="carte-jeu trou"></div>').join("")}</div>` +
           (autres.length ? `<div>${autres.map(c => carte(c, "petite")).join("")}</div>` : "");
         const bouton = zone.querySelector("button");
@@ -259,10 +261,52 @@
         s.zone.querySelectorAll(".siege").forEach(b => b.classList.toggle("vu", !toi(id) && b.dataset.id === id));
       }
       function regarder(id, m) { regarde = id; montrerMain(m); }
+
+      // Scores : cachés pendant la partie, montrés tant que le doigt reste sur le bouton (VU ms au moins), comme « Revoir le mot ».
+      // Le bouton vit à côté de #plateau, et non dedans : chaque étape redessine #plateau, et un doigt posé serait perdu.
+      const VU = 1200;
+      const voirScores = document.createElement("button"), panneau = document.createElement("div");
+      let etape = null, montre = 0, masque;
+      voirScores.className = "mini voir-scores";
+      voirScores.textContent = "Voir les scores";
+      panneau.className = "scores";
+      panneau.hidden = true;
+      s.zone.after(voirScores, panneau);
+      function dessinerScores() {
+        const m = etape, ordre = s.ids.map((id, i) => ({ id, i })).sort((a, b) => m.totaux[b.id] - m.totaux[a.id]);
+        const ligne = (titre, f, classe = "") => `<b class="${classe}">${titre}</b>` + ordre.map(j => `<span class="${classe}${toi(j.id) ? " moi" : ""}">${f(j)}</span>`).join("");
+        const gain = x => x === null ? '<s>0</s>' : x;
+        // trop de manches pour l'écran : les plus anciennes sont additionnées sur une ligne
+        const place = Math.max(3, Math.floor((innerHeight - 220) / 18)), avant = m.detail.length > place ? m.detail.length - place + 1 : 0;
+        panneau.style.setProperty("--n", ordre.length);
+        panneau.innerHTML = `<h3>Scores</h3><p>Il faut ${api.points} points</p><div>` +
+          ligne("", j => s.badge(j.id) + `<small>${s.nom(j.id)}</small>`, "tete") + ligne("Total", j => m.totaux[j.id], "total") +
+          (m.type === "table" ? ligne("En cours", j => m.etats[j.id] === "saute" ? gain(null) : valeur(m.mains[j.id]), "encours") : "") +
+          m.detail.map((g, n) => [g, n]).slice(avant).reverse().map(([g, n]) => ligne(`Manche ${n + 1}`, j => gain(g[j.i]))).join("") +
+          (avant ? ligne(`1 à ${avant}`, j => m.detail.slice(0, avant).reduce((a, g) => a + g[j.i], 0)) : "") + "</div>";
+      }
+      function suivreScores(m) { etape = m; if (!panneau.hidden) dessinerScores(); }
+      voirScores.onpointerdown = e => {
+        if (!etape) return;
+        clearTimeout(masque);
+        montre = performance.now();
+        dessinerScores();
+        panneau.hidden = false;
+        voirScores.classList.add("vu");
+        try { voirScores.setPointerCapture(e.pointerId); } catch {}
+      };
+      voirScores.onpointerup = voirScores.onpointercancel = () => {
+        clearTimeout(masque);
+        masque = setTimeout(() => { panneau.hidden = true; voirScores.classList.remove("vu"); }, Math.max(0, montre + VU - performance.now()));
+      };
+      voirScores.oncontextmenu = e => e.preventDefault();
+      voirScores.onclick = e => { if (!e.detail) { voirScores.onpointerdown(e); voirScores.onpointerup(); } };      // clavier
+
       function table(m) {
+        suivreScores(m);
         const q = m.q, evt = m.evt;
         s.afficher("doublon",
-          `<div class="barre"><p>Manche ${m.n}</p><p>Total <b>${m.totaux[s.moi]}</b> / ${api.points}</p><b class="chiffre"></b></div>` +
+          `<div class="barre"><p>Manche ${m.n}</p><b class="chiffre"></b></div>` +
           `<div class="sieges">${s.ids.map(id => siege(id, m, q)).join("")}</div>` +
           `<div class="tapis"><div class="tirage-carte">${evt && evt.c !== undefined ? carte(evt.c, "neuve" + (evt.t === "saute" ? " fatale" : "")) : dos(m.reste)}</div><p class="annonce-carte"></p></div>` +
           '<div class="mamain"></div>' +
@@ -316,10 +360,11 @@
         etapes: {
           table,
           bilan(m) {
-            const rangs = s.parPoints(m.totaux)[1];
-            s.afficher("liste", `<h2>${m.gagnee ? "Dernière manche !" : `Fin de la manche ${m.n}`}</h2>` +
+            suivreScores(m);
+            const rangs = s.parPoints(m.gains)[1];
+            s.afficher("liste manche-finie", `<h2>${m.gagnee ? "Dernière manche !" : `Fin de la manche ${m.n}`}</h2>` +
               (m.egalite ? '<p class="enjeu">Égalité en tête : encore une manche !</p>' : "") +
-              s.tableau(rangs.map(({ id, pts }) => ({ id, total: pts, gain: m.etats[id] === "saute" ? "0" : "+" + m.gains[id], classe: m.etats[id] === "saute" ? "sorti" : "",
+              s.tableau(rangs.map(({ id }) => ({ id, gain: m.etats[id] === "saute" ? "0" : "+" + m.gains[id], classe: m.etats[id] === "saute" ? "sorti" : "",
                 info: m.etats[id] === "saute" ? "manche perdue" : numeros(m.mains[id]).length === 7 ? "7 numéros !" : (n => n + (n > 1 ? " numéros" : " numéro"))(numeros(m.mains[id]).length) }))));
             SONS.jouer(523, 659, 784);
           },

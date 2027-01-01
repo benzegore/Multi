@@ -73,6 +73,8 @@ const eclat = (n, R, r, cx, cy, k = 1) => Array.from({ length: n * 2 }, (_, i) =
 window.DESSINS = {
   noms: NOMS,
   teintes: ANIMAUX.map(a => a.teinte || a.fond),
+  // fond des pages du joueur : la vraie couleur de son animal (le noir est éclairci, sinon les cadres noirs se perdent) ; encre : le texte posé dessus
+  page: i => ({ fond: ANIMAUX[i].fond === "#111111" ? ANIMAUX[i].teinte : ANIMAUX[i].fond, encre: ANIMAUX[i].trait }),
   // le bord de la zone s'illumine deux fois, à la couleur du joueur i (ou à une couleur "#…") : valide une touche sur un symbole (tous les jeux)
   scintiller(zone, i) {
     zone.querySelector(".contour")?.remove();

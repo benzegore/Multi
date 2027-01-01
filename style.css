@@ -216,7 +216,7 @@ h2{font-size:40px;line-height:1}#info{background:#ffd60a;border:3px solid #111;w
 
 /* Jeux sur #plateau (socle.js) : un seul grand écran par téléphone */
 #jeu.plein>:is(.moitie,.hud){display:none}
-#plateau{display:none}#jeu.plein>#plateau{display:flex}#jeu.plein>#plateau.grille,#jeu.plein>#plateau.cartes{display:grid}#jeu.plein>#plateau.mienne{display:block}
+#plateau{display:none}#jeu.plein>#plateau{display:flex}#jeu.plein>#plateau.grille,#jeu.plein>#plateau.cartes{display:grid}
 #plateau{position:relative;flex:1;flex-direction:column;align-items:center;justify-content:safe center;gap:16px;padding:16px;text-align:center;overflow:hidden;font-size:21px;background:#6cc8ff radial-gradient(#fff5 26%,#0000 28%) 0 0/14px 14px}
 #plateau h2{font-size:clamp(38px,12vmin,76px);overflow-wrap:anywhere;max-width:100%}
 #plateau h3{margin:0;font:400 clamp(30px,8vmin,50px)/1.05 Bangers,Impact,sans-serif;letter-spacing:.02em;overflow-wrap:anywhere}
@@ -254,10 +254,16 @@ h2{font-size:40px;line-height:1}#info{background:#ffd60a;border:3px solid #111;w
 
 /* La Bombe */
 #plateau.bombe{background:#2b2438;color:#fff}
-#plateau.mienne{background:#ffd60a!important;padding:0!important}
+#plateau.mienne{background:#ffd60a!important;padding:0!important;gap:0;align-items:stretch;justify-content:stretch;color:#111}
+.mienne .de{display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:4px 10px;background:#fff;border-bottom:4px solid #111;font-size:20px;line-height:1.1}.mienne .de svg{width:42px;height:42px;flex:none}
+.aire-bombe{flex:1;position:relative;min-height:0}
+.viser{display:flex;flex-wrap:wrap;justify-content:center;background:#111;padding:6px 4px;touch-action:none}
+.viser button{width:min(100%/var(--n),116px);padding:4px;border:0;background:none;color:#fff;font-size:12px;line-height:1.25;touch-action:none}
+.viser svg{display:block;width:100%;height:auto;aspect-ratio:1;pointer-events:none}.viser span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none}
+.viser .choisi{background:#ffd60a;color:#111;border-radius:12px}.partie .viser button:not(.choisi){opacity:.25}
 .engin{position:absolute;width:min(46vmin,230px);padding:0;border:0;background:none;touch-action:none;animation:boumin .2s cubic-bezier(.3,1.9,.5,1)}
 .engin svg{width:100%;overflow:visible}.engin.loin{position:static;width:min(34vmin,170px);height:auto;pointer-events:none;animation:none}.bombe:not(.mienne) .porteur svg{width:min(34vmin,170px)}
-.engin.partie{transform:scale(0) rotate(90deg);transition:transform .25s;pointer-events:none}
+.partie .engin{transform:scale(0) rotate(90deg);transition:transform .25s;pointer-events:none}
 .etincelle{transform-box:fill-box;transform-origin:center;animation:etincelle .25s infinite alternate}@keyframes etincelle{to{transform:scale(1.3) rotate(25deg)}}
 #plateau.eclate{background:repeating-conic-gradient(#e3202b 0 10deg,#ffd60a 10deg 20deg)!important;color:#111}
 #plateau.eclate h2{font-size:clamp(70px,24vmin,150px);color:#fff;-webkit-text-stroke:16px #111;paint-order:stroke fill}
@@ -363,7 +369,7 @@ h2{font-size:40px;line-height:1}#info{background:#ffd60a;border:3px solid #111;w
 #plateau.bloquee .carton-intrus:not(.rate){opacity:.35}
 .carton-intrus .contour{box-shadow:inset 0 0 0 4px #111,inset 0 0 0 10px var(--c)}
 @media(orientation:landscape) and (max-height:600px){#plateau.cartes{grid-template:repeat(var(--colonnes),minmax(0,1fr))/repeat(var(--rangees),minmax(0,1fr))}}
-@media(orientation:landscape) and (max-height:600px){#plateau.bombe:not(.mienne):not(.eclate){gap:4px}.engin.loin,.bombe:not(.mienne) .porteur svg{width:26vmin}#plateau.bombe:not(.mienne):not(.eclate) h2{font-size:34px}}
+@media(orientation:landscape) and (max-height:600px){#jeu.plein>#plateau.mienne{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) minmax(0,1.1fr)}.mienne .de{grid-column:1/-1;min-height:40px}.mienne .de svg{width:32px;height:32px}.viser{align-content:center}.viser button{width:min(100%/var(--n),92px,(100dvh - 74px)/3 - 14px)}#plateau.bombe:not(.mienne):not(.eclate){gap:4px}.engin.loin,.bombe:not(.mienne) .porteur svg{width:26vmin}#plateau.bombe:not(.mienne):not(.eclate) h2{font-size:34px}}
 
 /* Éléments communs à plusieurs des cinq jeux */
 #plateau .enjeu{background:#e3202b;color:#fff;border:3px solid #111;padding:2px 14px}
@@ -544,3 +550,31 @@ h2{font-size:40px;line-height:1}#info{background:#ffd60a;border:3px solid #111;w
 .siege u{grid-area:3/1/4/4;flex-wrap:nowrap;justify-content:flex-start;height:25px;margin-top:3px}
 .siege em{flex:none;min-width:17px;height:24px;padding:0 1px;font-size:17px;line-height:22px}
 @media(max-height:799px){.siege{border-bottom-width:5px;padding:1px 5px}.siege svg{width:26px;height:26px}.siege span{line-height:14px}.siege i{line-height:11px}.siege u{height:19px;margin-top:1px}.siege em{min-width:16px;height:19px;font-size:15px;line-height:17px}.sieges{gap:4px}}
+/* Page à la couleur de l'animal du joueur (app.js, couleurPage) : salle, règles, compte à rebours, attentes. --encre : texte posé sur cette couleur */
+#garde{font-style:normal}
+.ma-couleur body{background:var(--moi)}
+.ma-couleur .decor{background-image:radial-gradient(color-mix(in srgb,var(--encre) 22%,var(--moi)) 28%,#0000 30%)}
+.ma-couleur #regles>:is(h2,#prets){color:var(--encre)}
+.ma-couleur .identite{background:#fff}
+.ma-couleur #monsymbole{box-shadow:6px 6px 0 #111}
+.ma-couleur #compte{background:repeating-conic-gradient(var(--moi) 0 10deg,color-mix(in srgb,var(--moi) 72%,var(--encre)) 10deg 20deg)}
+.ma-couleur :is(#plateau.info,#plateau.versus,#reflexe.info){background:var(--moi) radial-gradient(color-mix(in srgb,var(--encre) 16%,var(--moi)) 26%,#0000 28%) 0 0/14px 14px}
+.ma-couleur :is(#plateau.info,#plateau.versus,#reflexe.info)>:is(h2,h3,p):not(.mot),.ma-couleur #plateau.versus .affrontement b{color:var(--encre)}
+/* Pas deux fois ! : scores cachés, visibles doigt posé sur le bouton */
+#plateau.doublon .barre{min-height:46px}
+.voir-scores{position:absolute;z-index:3;left:50%;top:16px;transform:translateX(-44%);height:46px;padding:0 12px;font-size:17px;white-space:nowrap;touch-action:none;-webkit-touch-callout:none}
+.voir-scores.vu{background:#111;color:#fff}
+#plateau:not(.doublon):not(.manche-finie)~:is(.voir-scores,.scores){display:none}
+#plateau.manche-finie{padding-top:66px}
+.scores{position:absolute;z-index:2;inset:70px 8px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px;background:#fff3d0;border:5px solid #111;text-align:center;pointer-events:none;overflow:hidden}
+.scores h3{margin:0;font:400 30px/1 Bangers,Impact,sans-serif}.scores p{font-size:15px}
+.scores>div{flex:0 1 auto;min-height:0;width:100%;max-width:calc(66px + var(--n)*76px);display:grid;grid-template-columns:58px repeat(var(--n),minmax(0,1fr));grid-auto-rows:minmax(0,30px);grid-template-rows:54px 36px}
+.scores>div>*{display:grid;place-items:center;min-height:0;border-bottom:1px solid #11111130;font:400 18px/1 Bangers,Impact,sans-serif}
+.scores b{font:700 11px/1 "Comic Neue",sans-serif;white-space:nowrap}.scores .moi{background:#ffd60a}
+.scores .tete{align-content:center;gap:2px;border:0;padding:0 1px}.scores .tete svg{width:min(34px,8.3vw);height:min(34px,8.3vw)}.scores small{display:block;width:100%;font:700 11px/1.1 "Comic Neue",sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scores .total{background:#111;color:#fff;font-size:24px;border:0}.scores b.total{font-size:14px}.scores .total.moi{color:#ffd60a}
+.scores .encours{background:#bfe8c4}.scores s{color:#d01020;text-decoration:none}
+.scores>div:has(.tete:nth-of-type(7)) .total{font-size:min(24px,4.9vw)}.scores>div:has(.tete:nth-of-type(7)) b.total{font-size:14px}
+@media(max-height:700px){#plateau.manche-finie{padding-top:54px}.manche-finie~.voir-scores{top:10px;height:40px}.voir-scores{top:13px}.scores{inset:64px 8px 8px;padding:5px}.scores h3{font-size:24px}}
+@media(orientation:landscape) and (max-height:600px){.voir-scores{left:75%;top:10px;height:40px}#plateau.doublon .barre{min-height:40px}.scores{inset:54px 8px 8px}.scores h3{display:none}.scores>div{grid-template-rows:40px 26px;grid-auto-rows:minmax(0,24px)}.scores .tete svg{width:24px;height:24px}}
+@media(min-height:701px) and (max-height:860px){#regles:has(#monsymbole:not([hidden])){gap:8px}}

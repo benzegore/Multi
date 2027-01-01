@@ -1,13 +1,16 @@
-// La Bombe : on touche la bombe pour l'envoyer chez un autre. Celui chez qui elle explose est éliminé.
+// La Bombe : on touche un joueur pour lui envoyer la bombe, ou la bombe pour l'envoyer au hasard. Celui chez qui elle explose est éliminé.
 // Une seule bombe : chaque passage porte un numéro, et seul le téléphone qui tient la bombe peut créer
 // le numéro suivant. Un message en retard ou en double porte un numéro déjà vu, donc il est ignoré.
 (() => {
   const VOL = 350;               // temps de trajet entre deux téléphones
   const DUREE = 16000;           // durée d'une mèche à vitesse moyenne
   const FLAMBEE = 160;           // la mèche part d'un coup : trop court pour réagir en la voyant
-  const SURSIS = [300, 850];     // à l'arrivée, temps au hasard sans explosion ; il fond avec la mèche
+  const SURSIS = [550, 1000];    // à l'arrivée, temps au hasard sans explosion ; il fond avec la mèche
+  const PLANCHER = 500;          // mais jamais moins : une bombe qui revient doit toujours se voir avant d'exploser
   const VIEILLE = 25000;         // au-delà, la bombe finit vite, même si tout le monde est très rapide
-  const GRACE = 900;             // l'hôte attend un dernier passage en route avant de déclarer l'explosion
+  // Seul le téléphone qui tient la bombe sait si elle a explosé ou s'il l'a renvoyée : l'hôte attend son message.
+  const GRACE = 900;             // attente si ce téléphone a quitté la partie
+  const PATIENCE = 7000;         // attente s'il est là mais muet (réseau coupé, téléphone verrouillé)
   const ANNONCE = 3000, BOUM = 3800;
 
   // ---- mèche ----
@@ -51,7 +54,8 @@
   const danger = (l, t) => (.05 + .7 * (1 - l) * (1 - l)) / 1000 * (t > VIEILLE ? 6 : 1);
   function sursis(meche, graine, n, t) {
     const l = longueur(meche, t);
-    return t > VIEILLE ? 0 : (SURSIS[0] + (SURSIS[1] - SURSIS[0]) * hasard(graine + 7919 * (n + 1))()) * Math.min(1, .35 + l);
+    const plancher = PLANCHER * Math.min(1, Math.max(0, (VIEILLE + 17000 - t) / 10000));   // s'efface après 32 s, pour finir à coup sûr
+    return t > VIEILLE ? plancher : Math.max(plancher, (SURSIS[0] + (SURSIS[1] - SURSIS[0]) * hasard(graine + 7919 * (n + 1))()) * Math.min(1, .35 + l));
   }
   // danger accumulé entre t et fin ; s'arrête au seuil et donne alors l'heure de l'explosion
   function bruler(meche, cumul, t, fin, seuil) {
@@ -79,18 +83,18 @@
     name: "La Bombe",
     plateau: true,
     min: 2,
-    consigne: "Garde ton téléphone en main. Touche la bombe pour t'en débarrasser !",
+    consigne: "Garde ton téléphone en main. Envoie vite la bombe à un autre !",
     regles: {
       geste: "taper",
-      faire: ["Si la bombe arrive chez toi, touche-la vite pour l'envoyer ailleurs."],
-      savoir: [["Attention", "Elle part au hasard. Sa mèche peut brûler d'un coup : n'attends pas !"],
+      faire: ["Tu as la bombe ? Touche vite un joueur pour la lui envoyer.", "Ou touche la bombe : elle part au hasard."],
+      savoir: [["Attention", "Sa mèche peut brûler d'un coup : n'attends pas !"],
         ["Éliminé", "Celui qui a la bombe quand elle explose."],
         ["Fin", "Le dernier en jeu gagne."]]
     },
     allumer, tresser, longueur, sursis, bruler, echeance, FLAMBEE, VOL,
     creer(api) {
       const s = SOCLE(api);
-      let bombe = null, vivants = [], feu = null, image;   // feu : { graine, seuil, debut, meche }
+      let bombe = null, vivants = [], feu = null, image, visee;   // feu : { graine, seuil, debut, meche }
 
       // ---- bombe, suivie par tous les téléphones ----
       // redessine la mèche à chaque image, tant que cette bombe est à l'écran
@@ -109,7 +113,7 @@
       }
       function dessiner(b) {
         const mienne = b.qui === s.moi;
-        s.afficher(mienne ? "bombe mienne" : "bombe", mienne ? `<button class="engin" aria-label="Bombe">${BOMBE}</button>` :
+        s.afficher(mienne ? "bombe mienne" : "bombe", mienne ? chezMoi(b) :
           `<p>${vivants.includes(s.moi) ? "La bombe est chez" : "Tu es éliminé. La bombe est chez"}</p><div class="porteur">${s.badge(b.qui)}</div><h2>${s.nom(b.qui)}</h2><div class="engin loin">${BOMBE}</div>`);
         animer();
         if (!mienne) return;
@@ -121,44 +125,69 @@
         navigator.vibrate?.(60);
         SONS.jouer(330);
         engin.onpointerdown = e => { e.preventDefault(); passer(b); };
+        s.zone.querySelector(".viser").onpointerdown = e => {
+          e.preventDefault();
+          const choix = e.target.closest("[data-id]");
+          if (choix) passer(b, choix.dataset.id, choix);
+        };
       }
-      function passer(b) {
+      const autresLa = () => { const autres = vivants.filter(id => id !== s.moi), la = s.presents(vivants).filter(id => id !== s.moi); return la.length ? la : autres; };
+      // qui l'envoie, la bombe, puis les autres joueurs en jeu, toujours dans le même ordre
+      function chezMoi(b) {
+        const autres = autresLa();
+        return `<p class="de">${b.de ? `${s.badge(b.de)}<span>${s.nom(b.de)} te ${b.de === visee ? "la renvoie" : "l'envoie"} !</span>` : "<span>Elle commence chez toi !</span>"}</p>` +
+          `<div class="aire-bombe"><button class="engin" aria-label="Bombe, envoyer au hasard">${BOMBE}</button></div>` +
+          `<div class="viser" style="--n:${autres.length < 5 ? autres.length : autres.length < 9 ? 4 : 5}">` +
+          autres.map(id => `<button data-id="${id}">${s.badge(id)}<span>${s.nom(id)}</span></button>`).join("") + "</div>";
+      }
+      function passer(b, cible, bouton) {
         const h = HORLOGE.heure();
-        if (bombe !== b || h >= b.fin - FLAMBEE) return;             // la mèche flambe : trop tard
-        const autres = vivants.filter(id => id !== s.moi), la = s.presents(vivants).filter(id => id !== s.moi);
+        if (bombe !== b || b.sautee || h >= b.fin - FLAMBEE) return;             // la mèche flambe : trop tard
+        const la = autresLa();
+        visee = la.includes(cible) ? cible : s.auHasard(la);
+        bouton?.classList.add("choisi");
         // au hasard parmi tous les autres, y compris celui qui vient de l'envoyer : interdire le retour imposerait l'ordre à trois
-        const suivante = { type: "passe", ...tenir({ b: b.b, n: b.n + 1, de: s.moi, qui: s.auHasard(la.length ? la : autres), a: h + VOL,
+        const suivante = { type: "passe", ...tenir({ b: b.b, n: b.n + 1, de: s.moi, qui: visee, a: h + VOL,
           cumul: bruler(feu.meche, b.cumul, b.calme - feu.debut, h - feu.debut, Infinity).cumul }) };
         DESSINS.scintiller(s.zone, s.couleur(s.moi));
         SONS.jouer(660);
         api.diffuser(suivante);
-        setTimeout(api.diffuser, 250, suivante);
+        // répété tant que personne n'a renvoyé la bombe plus loin : sur un réseau qui coupe, un envoi perdu ferait exploser la bombe ici
+        for (const d of s.ids.length > 8 ? [300, 1300, 3300] : [250, 800, 1800, 3500])
+          s.apres(d, () => { if (bombe?.b === suivante.b && bombe.n === suivante.n) api.diffuser(suivante); });
       }
       // complète une bombe qui arrive : calme = fin du sursis, fin = explosion si personne ne la renvoie
+      // Arrivée en retard : son temps commence quand elle s'affiche, pas avant.
       function tenir(b) {
+        b.a = Math.max(b.a, HORLOGE.heure());
         const { debut, fin } = echeance(feu.meche, feu.graine, feu.seuil, { n: b.n, a: b.a - feu.debut, cumul: b.cumul });
         return { ...b, calme: feu.debut + debut, fin: feu.debut + fin };
       }
       // renvoie false si cette bombe, ou une plus récente, est déjà connue
       function poser(b) {
         if (!bombe || bombe.finie || b.b !== bombe.b || b.n <= bombe.n) return false;
-        suivre(b);
+        suivre(tenir({ b: b.b, n: b.n, de: b.de, qui: b.qui, a: b.a, cumul: b.cumul }));
         return true;
       }
       function suivre(b) {
         bombe = b;
-        if (b.de === s.moi) s.zone.querySelector(".engin")?.classList.add("partie");
+        if (b.de === s.moi) s.zone.classList.add("partie");
         s.plan(b.a, () => { if (bombe === b) dessiner(b); });
         if (b.qui === s.moi) s.plan(b.fin, () => {
           if (bombe !== b) return;
-          s.afficher("bombe eclate", "<h2>BOUM !</h2>");
+          b.sautee = true;
+          s.afficher("bombe eclate", `<h2>BOUM !</h2><h3>Elle a explosé chez toi</h3>` + (b.de ? `<p>${s.nom(b.de)} te l'avait ${b.de === visee ? "renvoyée" : "envoyée"}</p>` : ""));
           navigator.vibrate?.([200, 80, 300]);
           SONS.jouer(110, 90, 70);
           s.repondre({ ...b, type: "boum" });
         });
         if (s.hote) {
           clearTimeout(limite);
-          limite = s.arbitre(b.fin + GRACE, () => exploser(b));
+          limite = s.arbitre(b.fin + GRACE, function verifier() {
+            if (bombe !== b) return;
+            if (api.presents().includes(b.qui) && HORLOGE.heure() < b.fin + PATIENCE) limite = s.arbitre(HORLOGE.heure() + 300, verifier);
+            else exploser(b);
+          });
         }
       }
 
@@ -172,7 +201,7 @@
         if (vivants.length === 1) return terminer();
         tour++;
         const debut = HORLOGE.heure() + 500 + ANNONCE;
-        s.dire({ type: "bombe", b: tour, vivants, qui: s.auHasard(vivants), debut, ...allumer() }, ANNONCE + 45000);
+        s.dire({ type: "bombe", b: tour, vivants, qui: s.auHasard(vivants), debut, ...allumer() }, ANNONCE + 60000);
       }
       function exploser(b) {
         if (bombe !== b || b.finie) return;
@@ -180,7 +209,7 @@
         clearTimeout(limite);
         chute[b.qui] = tour;
         vivants = vivants.filter(id => id !== b.qui);
-        const h = s.dire({ type: "explosion", qui: b.qui, reste: vivants.length }, BOUM);
+        const h = s.dire({ type: "explosion", qui: b.qui, n: b.n, reste: vivants.length }, BOUM);
         s.arbitre(h, lancerBombe);
       }
       function terminer() {
@@ -197,12 +226,14 @@
             s.afficher("info", `<h2>${vivants.length === 2 ? "Finale" : "Attention à la bombe !"}</h2><div class="tetes">${vivants.map(s.badge).join("")}</div>` +
               `<p>${vivants.length === 2 ? vivants.map(s.nom).join(" contre ") : vivants.length + " joueurs encore en jeu"}</p>`);
             feu = { graine: m.graine, seuil: m.seuil, debut: m.debut, meche: tresser(m.graine) };
-            bombe = null;
+            bombe = visee = null;
             suivre(tenir({ b: m.b, n: 0, qui: m.qui, a: m.debut, cumul: 0 }));
           },
           explosion(m) {
+            const moi = m.qui === s.moi, perdu = moi && bombe?.de === s.moi && bombe.n > m.n;   // muet trop longtemps
             bombe = null;
             s.afficher("bombe eclate", `<h2>BOUM !</h2><div class="porteur">${s.badge(m.qui)}</div><h3>${s.nom(m.qui)} est éliminé</h3>` +
+              (perdu ? "<p>Ta connexion a coupé : ton envoi n'est pas parti.</p>" : "") +
               (m.reste > 1 ? `<p>Encore ${m.reste} joueurs</p>` : ""));
             if (m.qui !== s.moi) SONS.jouer(110, 90, 70);
           },

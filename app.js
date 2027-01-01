@@ -73,9 +73,18 @@ function scanner() {
 function ecran(nom, victoire) {
   for (const e of ["accueil", "partage", "installation", "scan", "entree", "salle", "regles", "jeu", "fin"]) $(e).hidden = e !== nom;
   SUIVI.ecran(nom);
+  couleurPage(nom);
   scrollTo(0, 0);
   if (nom === "fin") FETE.fin(victoire, joueurs.length);
   else FETE.arreter();
+}
+// salle, règles et attentes : la page prend la couleur du joueur, pour qu'il la retienne avant de jouer
+function couleurPage(nom) {
+  const j = ["salle", "regles", "jeu"].includes(nom) && monStyle(), page = document.documentElement;
+  page.classList.toggle("ma-couleur", !!j);
+  const { fond, encre } = j ? DESSINS.page(j.c) : { fond: "#ffd60a" };
+  if (j) { page.style.setProperty("--moi", fond); page.style.setProperty("--encre", encre); }
+  document.querySelector('meta[name="theme-color"]').content = fond;   // barre du haut du téléphone
 }
 function etat(texte) { document.querySelectorAll(".etat").forEach(e => { e.textContent = texte; }); }
 function compte(n) {
@@ -94,6 +103,7 @@ function monStyle() { return joueurs.find(j => j.id === moi); }
 
 function afficherAttente() {
   const j = monStyle();
+  if (!$("salle").hidden) couleurPage("salle");
   $("badge").innerHTML = j ? DESSINS.badge(j.c) : "";
   $("nom").textContent = j ? DESSINS.nom(j) : "En attente…";
   SONS.besoin(true);
@@ -189,9 +199,10 @@ function montrerRegles(r) {
   const g = GAMES[mode];
   $("titreregles").textContent = g.name;
   $("postes").textContent = g.partage ? "Posez tous les téléphones sur la table." : "Chacun garde son téléphone en main.";
-  // chacun son téléphone : le joueur voit quel symbole est le sien
+  // le joueur voit quel symbole est le sien, dans tous les jeux
   const j = monStyle(), symbole = $("monsymbole");
-  symbole.hidden = !!g.partage || !j;
+  symbole.hidden = !j;
+  $("garde").textContent = g.partage ? "Pose ce téléphone, tu es" : "Garde ce téléphone, tu es";
   $("postes").hidden = !symbole.hidden;
   if (j) {
     symbole.style.setProperty("--c", STYLES[j.c][0]);
