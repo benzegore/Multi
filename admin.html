@@ -44,6 +44,13 @@
 #liste th,#liste td{padding:8px 6px;text-align:left;border-bottom:2px solid #1113}
 #liste th{font-size:15px}#liste td:first-child{overflow-wrap:anywhere}#liste td:last-child{text-align:right}#liste td:nth-child(2){font-size:22px}
 #liste button{min-height:44px;padding:4px 8px;background:#fff;border:2px solid #111;font-size:15px}
+#filtre{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+#filtre button{min-height:48px;padding:4px;background:#fff;border:3px solid #111;font-size:16px}
+#filtre [aria-pressed=true]{background:#111;color:#fff}
+#filtre .champ{grid-column:1/-1}
+.pastille{display:inline-block;width:16px;height:16px;border-radius:50%;background:#12b84f;border:2px solid #111;vertical-align:-2px}
+#liste .pastille{margin-right:8px}#liste small{display:block;font-size:14px}
+.cache{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .note{background:#fff;border:3px solid #111;padding:8px 12px;font-size:16px}
 #note{background:#fff;border:3px solid #111;padding:8px 12px;font-size:16px}
 @media(min-width:600px){#chiffres{grid-template-columns:2fr 1fr 1fr}#chiffres div:first-child{grid-column:auto}#chiffres div{display:grid;align-content:center}}
@@ -84,6 +91,11 @@
       <button class="btn prim">Ouvrir la liste</button>
     </form>
     <div id="prive" hidden>
+      <div id="filtre">
+        <button data-f="tous" aria-pressed="true">Tous</button><button data-f="actifs" aria-pressed="false"><span class="pastille"></span> <span id="nbactifs">Actifs</span></button>
+        <label class="champ">Chercher un pseudo <input id="cherche" type="search" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      </div>
+      <p class="note" id="aucun" role="status" hidden></p>
       <table id="liste"><thead><tr><th>Pseudo</th><th>Parties</th><th></th></tr></thead><tbody></tbody></table>
     </div>
     <button class="mini" id="fermer" hidden>Me déconnecter</button>
@@ -111,7 +123,7 @@ $("actualiser").onclick = async () => {
 };
 $("versjoueurs").onclick = () => $("joueursprives").scrollIntoView({ behavior: "smooth" });
 
-let client, canal, relie = false, enJeu = "", stats, periode = "semaine";
+let client, canal, relie = false, enJeu = "", avant = "", bientot, stats, periode = "semaine";
 
 function lien(texte, classe) { $("lien").textContent = texte; $("lien").className = classe; }
 function nombre(id, n, un, plusieurs) { $(id).textContent = n; $("mot" + id).textContent = n > 1 ? plusieurs : un; }
@@ -136,6 +148,9 @@ function afficher() {
   // une partie vient de démarrer ou de finir : chiffres à jour sans attendre la minute
   const signe = salles.filter(s => s.phase === "partie").map(s => s.depuis).sort().join();
   if (signe !== enJeu) { enJeu = signe; setTimeout(chargerStats, 1500); }
+  // quelqu'un arrive ou part : pastilles à jour sans attendre
+  const monde = salles.map(s => s.ouverte + ":" + s.joueurs).join() + signe;
+  if (monde !== avant) { avant = monde; clearTimeout(bientot); bientot = setTimeout(rafraichir, 3000); }
   document.title = `(${parties}) Parties en cours`;
   $("salles").replaceChildren(...salles.map(s => {
     const li = document.createElement("li"), p = document.createElement("p"), b = document.createElement("b"), d = document.createElement("span");
@@ -182,30 +197,82 @@ $("periodes").onclick = e => { if (e.target.dataset.p) { periode = e.target.data
 // ---- joueurs, réservé à l'administrateur ----
 // Le contrôle est fait par la base de données (joueurs.sql), pas par cette page.
 // Connexion rangée à part : sur le même téléphone, le jeu garde sa clé publique.
-let prive;
+let prive, ouverte = false, demande = 0, liste = [], actifs, filtre = "tous", dessine = "";
+const cle = p => p.toLowerCase(), simple = p => cle(p).normalize("NFD").replace(/\p{M}/gu, "");
+function rafraichir() { if (ouverte && !document.hidden) chargerJoueurs(true).catch(() => {}); }
 function fermerListe(texte) {
+  ouverte = false;
+  demande++;                    // une réponse encore en route ne doit pas rouvrir la liste
+  liste = [];
+  actifs = undefined;
+  dessine = "";
+  $("cherche").value = "";
   $("liste").tBodies[0].replaceChildren();
   $("prive").hidden = $("fermer").hidden = true;
   $("identifier").hidden = false;
   $("etatjoueurs").textContent = texte;
 }
-async function chargerJoueurs() {
-  const { data, error, status } = await prive.rpc("liste_joueurs");
+async function chargerJoueurs(discret) {
+  const n = ++demande;
+  const [{ data, error, status }, a] = await Promise.all([prive.rpc("liste_joueurs"), prive.rpc("joueurs_actifs")]);
+  if (n !== demande) return;
   if (error) {
+    if (discret && status !== 401 && status !== 403) {      // panne passagère : garder la liste, mais pas des pastilles périmées
+      if (actifs) { actifs = new Map(); montrerListe(); }
+      return;
+    }
     if (status === 401 || status === 403) { await prive.auth.signOut({ scope: "local" }); return fermerListe("Ce compte n'a pas accès à la liste."); }
     $("fermer").hidden = false;
     $("identifier").hidden = true;
     return void ($("etatjoueurs").textContent = status === 404 ? "Liste pas encore activée : il reste à exécuter joueurs.sql dans Supabase." : "Liste indisponible pour le moment.");
   }
+  ouverte = true;
   $("identifier").hidden = true;
   $("prive").hidden = $("fermer").hidden = false;
+  // actifs.sql pas encore exécuté : la liste marche, sans pastille ni filtre
+  actifs = a.error ? (a.status === 404 ? undefined : new Map()) : new Map(a.data.map(j => [cle(j.pseudo), j]));
+  liste = data.liste;
   const s = n => n > 1 ? "s" : "";
   $("etatjoueurs").textContent = `${data.pseudos} pseudo${s(data.pseudos)}, avec le nombre de parties jouées sur 90 jours. `
     + "Deux personnes avec le même pseudo sont réunies, une personne qui change de pseudo apparaît deux fois."
-    + (data.pseudos > data.liste.length ? ` Les ${data.liste.length} premiers sont affichés.` : "");
-  $("liste").tBodies[0].replaceChildren(...data.liste.map(j => {
-    const tr = document.createElement("tr"), b = document.createElement("button");
-    for (const v of [j.pseudo, j.parties]) tr.insertCell().textContent = v;
+    + (data.pseudos > data.liste.length ? ` Les ${data.liste.length} premiers sont affichés.` : "")
+    + (actifs ? " Pastille verte : dans une salle en ce moment, en partie ou en attente." : " Pastilles vertes pas encore activées : il reste à exécuter actifs.sql dans Supabase.");
+  montrerListe();
+}
+function montrerListe() {
+  const connus = new Set(liste.map(j => cle(j.pseudo)));
+  // un joueur présent qui n'a encore lancé aucune partie n'est pas dans la liste : l'ajouter
+  const tous = [...liste, ...[...actifs?.values() || []].filter(j => !connus.has(cle(j.pseudo)))];
+  const actif = j => !!actifs?.has(cle(j.pseudo)), mot = simple($("cherche").value.trim());
+  for (const b of document.querySelectorAll("#filtre button")) { b.hidden = !actifs; b.setAttribute("aria-pressed", b.dataset.f === filtre); }
+  const nb = actifs?.size || 0;
+  $("nbactifs").textContent = `${nb > 1 ? "Actifs" : "Actif"} (${nb})`;
+  const vus = tous.filter(j => (filtre === "tous" || !actifs || actif(j)) && simple(j.pseudo).includes(mot));
+  $("liste").hidden = !vus.length;
+  $("aucun").hidden = !!vus.length;
+  $("aucun").textContent = mot ? "Aucun pseudo ne correspond." : filtre === "actifs" && actifs ? "Personne n'est dans une salle en ce moment." : "Aucun joueur pour l'instant.";
+  const etat = JSON.stringify(vus.map(j => [j.pseudo, j.parties, actif(j)]));
+  if (etat === dessine) return;      // rien de neuf : ne pas redessiner sous le doigt
+  dessine = etat;
+  $("liste").tBodies[0].replaceChildren(...vus.map(j => {
+    const tr = document.createElement("tr"), b = document.createElement("button"), nom = tr.insertCell();
+    if (actif(j)) {
+      const p = document.createElement("span"), dit = document.createElement("span");
+      p.className = "pastille";
+      p.title = "Actif";
+      dit.className = "cache";
+      dit.textContent = "Actif : ";
+      nom.append(p, dit);
+    }
+    nom.append(j.pseudo);
+    tr.insertCell().textContent = j.parties;
+    if (!j.parties) {
+      const petit = document.createElement("small");
+      petit.textContent = "Pas encore de partie";
+      nom.append(petit);
+      tr.insertCell();
+      return tr;
+    }
     b.textContent = "Effacer";
     b.setAttribute("aria-label", "Effacer " + j.pseudo);
     b.onclick = async () => {
@@ -218,6 +285,10 @@ async function chargerJoueurs() {
     return tr;
   }));
 }
+$("filtre").onclick = e => { const f = e.target.closest("button")?.dataset.f; if (f) { filtre = f; montrerListe(); } };
+$("cherche").oninput = montrerListe;
+document.addEventListener("visibilitychange", rafraichir);
+setInterval(rafraichir, 30000);
 function ouvrirJoueurs() {
   prive = supabase.createClient(CONFIG.url, CONFIG.key, { auth: { storageKey: "rush-admin" } });
   $("identifier").onsubmit = async e => {

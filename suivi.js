@@ -35,8 +35,31 @@ window.SUIVI = (() => {
       if (error && essais > 1 && (!status || status >= 500)) setTimeout(noter, 15000, ligne, essais - 1, pseudos);
     } catch {}
   }
+  // ---- pseudos présents, pour la pastille verte : base de données (actifs.sql), jamais le canal public ----
+  const MINUTE = 60000;
+  let presents = [], prevu, sansActifs = false;
+  async function signaler() {
+    clearTimeout(prevu);
+    prevu = setTimeout(signaler, MINUTE);      // sans nouvelles, la base oublie la salle en 2 min 30
+    if (!client || sansActifs || !presents.length) return;
+    try { sansActifs = (await client.rpc("signaler_joueurs", { p_salle: SALLE, p_pseudos: presents })).status === 404; } catch {}
+  }
+  // l'hôte ferme la page : le dire tout de suite, avec un envoi qui survit à la fermeture
+  addEventListener("pagehide", () => {
+    if (!client || sansActifs || !presents.length) return;
+    try {
+      fetch(CONFIG.url + "/rest/v1/rpc/signaler_joueurs", { method: "POST", keepalive: true, body: JSON.stringify({ p_salle: SALLE, p_pseudos: [] }),
+        headers: { apikey: CONFIG.key, authorization: "Bearer " + CONFIG.key, "content-type": "application/json" } }).catch(() => {});
+    } catch {}
+  });
   return {
     CANAL,
+    presents(noms) {
+      if (noms.join("\n") === presents.join("\n")) return;
+      presents = noms;
+      clearTimeout(prevu);
+      prevu = setTimeout(signaler, 1000);
+    },
     compter(jeu, nom, joueurs, pseudos) {
       noter({ p_partie: hasard(), p_salle: SALLE, p_jeu: jeu, p_nom: nom.slice(0, 40), p_joueurs: joueurs }, 4, pseudos);
     },

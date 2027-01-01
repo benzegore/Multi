@@ -265,7 +265,11 @@ function connecter(code) {
   canal = client.channel("rush:" + code, { config: { presence: { key: moi } } });
   canal
     .on("broadcast", { event: "m" }, ({ payload }) => recevoir(payload))
-    .on("presence", { event: "sync" }, () => { if (hote) majJoueurs(); })
+    .on("presence", { event: "sync" }, () => {
+      if (!hote) return;
+      majJoueurs();
+      SUIVI.presents(Object.values(canal.presenceState()).map(e => e[0]?.nom || ""));   // même pendant une partie
+    })
     .subscribe(async statut => {
       if (statut === "SUBSCRIBED") {
         await canal.track({ moi, nom: pseudo });
