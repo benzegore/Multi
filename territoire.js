@@ -110,8 +110,14 @@
             s.fin(r === b ? "Égalité !" : NOMS[ordre[0]] + " gagnent !", ordre.map((e, k) => ({ c: e, toi: e === monEquipe, nom: NOMS[e], pts: m.score[e], unite: m.score[e] > 1 ? "zones" : "zone", rang: r === b ? 1 : k + 1 })));
           }
         },
+        deposer() { if (!enJeu) return; envoyer(); return { type: "zones", id: s.moi, z: miennes }; },
+        etat: () => Object.entries(etats).map(([id, z]) => ({ type: "zones", id, z })),
         autres(m) {
           if (m.type !== "zones" || !(m.id in etats)) return;
+          if (m.id === s.moi) {                // déjà à jour, sauf au retour dans la partie
+            if (enJeu) return;
+            miennes = [...m.z];
+          }
           etats[m.id] = m.z;
           montrerScore();
           if (!s.hote || !m.dernier || !finis) return;

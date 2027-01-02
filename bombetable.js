@@ -175,6 +175,8 @@
           reprise(m) { bombe = null; finie = m.b; ecrans.reprise(m); },
           fin(m) { s.fin(s.gagnant(m.lignes[0].id), m.lignes.map(l => ({ ...l, pts: l.renvois, unite: l.renvois > 1 ? "renvois" : "renvoi" }))); }
         },
+        etat: id => [bombe && bombe.n && { type: "passe", b: bombe.b, n: bombe.n, qui: bombe.qui, tel: bombe.tel, a: bombe.a, fin: bombe.fin, rab: bombe.rab, compte: bombe.compte },
+          ...[...caches].filter(x => x !== id).map(x => ({ type: "ecran", id: x, cache: true }))].filter(Boolean),
         autres(m) {
           if (m.type === "ecran") return void (m.cache ? caches.add(m.id) : caches.delete(m.id));
           if (m.type !== "passe" && m.type !== "boum") return;

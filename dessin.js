@@ -126,9 +126,9 @@ dormir,manger,courir,nager,danser,chanter,pleurer,rire,pêcher,lire,sauter,tombe
         revoir.onclick = e => { if (!e.detail) { revoir.onpointerdown(e); revoir.onpointerup(); } };      // clavier
         const toile = ouvrir();
         let encre = 0, doigt = null, dernier, envoye = 0, versionEnvoyee = 0, calme = 0;
-        trace = []; version = 0;
         pinceau = Pinceau(toile, trace);
         const refaire = () => { version++; envoye = 0; pinceau = Pinceau(toile, trace); pinceau.avancer(); };
+        if (trace.length) { if (trace.at(-1) !== -1) trace.push(-1); refaire(); }      // revenu dans la partie : son dessin est rendu
         const point = e => {
           const r = toile.getBoundingClientRect(), b = v => Math.max(0, Math.min(999, Math.round(v * 1000)));
           return [b((e.clientX - r.left) / r.width), b((e.clientY - r.top) / r.height)];
@@ -177,7 +177,7 @@ dormir,manger,courir,nager,danser,chanter,pleurer,rire,pêcher,lire,sauter,tombe
       }
       // chez les autres : recolle les paquets, même perdus, doublés ou dans le désordre
       function recoller(m) {
-        if (!courant || m.n !== courant.n || courant.auteur === s.moi || m.v < version) return;
+        if (!courant || m.n !== courant.n || (courant.auteur === s.moi && pinceau) || m.v < version) return;
         if (m.v > version) {
           version = m.v;
           trace.length = 0;
@@ -271,6 +271,7 @@ dormir,manger,courir,nager,danser,chanter,pleurer,rire,pêcher,lire,sauter,tombe
           },
           fin(m) { s.fin(...s.parPoints(m.scores)); }
         },
+        etat: () => courant && trace.length ? [{ type: "trait", n: courant.n, v: version, de: 0, p: trace }] : [],
         autres(m) {
           if (m.type === "trait") {
             if (s.hote && ouvert?.n === m.n && m.p.length) ouvert.trait = true;

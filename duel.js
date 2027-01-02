@@ -79,7 +79,8 @@
       // l'hôte a quitté ou perdu la connexion : ne pas laisser les autres bloqués
       function surveiller(h) {
         clearTimeout(garde);
-        garde = HORLOGE.a(h + 8000, () => sortie("Connexion perdue", "L'hôte ne répond plus."));
+        garde = HORLOGE.a(h + 8000, () => window.hoteMuet(() => sortie("Connexion perdue", "L'hôte ne répond plus."),
+          () => { if (!$("jeu").hidden) surveiller(HORLOGE.heure()); }));
       }
 
       cases.forEach((el, i) => {
@@ -124,7 +125,7 @@
             el.style.setProperty("--c", styles[c][0]);
             el.classList.add("on");
             el.insertAdjacentHTML("afterbegin", `<div class="cible">${DESSINS.cible(c)}</div>`);
-            allumees[z.i] = { id: z.id, apparu: performance.now() };
+            allumees[z.i] = { id: z.id, apparu: HORLOGE.surgie(m.s) };
             SONS.surgir();
           }
         }));
@@ -132,7 +133,7 @@
       function montrerResultat(m) {
         vider();
         bandeau(m.titre, m.j1, m.j2, m.score);
-        if (!m.gagnant) return plein("", `<h2>${m.egalite ? "Égalité !" : "Personne n'a touché !"}</h2><p>On rejoue la manche.</p>`);
+        if (!m.gagnant) return plein("", `<h2>${m.sorti ? "Un téléphone est sorti du jeu" : m.egalite ? "Égalité !" : "Personne n'a touché !"}</h2><p>On rejoue la manche.</p>`);
         const perdant = m.gagnant === m.j1 ? m.j2 : m.j1;
         plein("gagne", COCHE + badge(m.gagnant) + `<h2>${nom(m.gagnant)}</h2>` +
           (m.fini ? `<p>${gagne(m.titre)}</p>` : `<p>${secondes(m.ms)}</p>`) +
@@ -161,7 +162,7 @@
         return l;
       };
       const duels = Object.fromEntries(joueurs.map(j => [j.id, 0])), chute = {};   // tour de l'élimination
-      let etape = 0, tour = 0, numero = 0, vides = 0;
+      let etape = 0, tour = 0, numero = 0, vides = 0, derniere = null, cibles = [];
       let vivants, matchs, rang, vainqueurs, perdants, match, touches = null, limite, tri;
 
       // suite : durée de l'étape, avant la prochaine
@@ -205,6 +206,7 @@
         const cote = Math.random() < .5 ? 0 : 1;
         const zones = [{ id: match.a, tel: tels[0], i: cote },
           { id: match.b, tel: tels[1] || tels[0], i: tels[1] ? (Math.random() < .5 ? 0 : 1) : 1 - cote }];
+        cibles = zones;
         const delai = ATTENTE[0] + Math.random() * (ATTENTE[1] - ATTENTE[0]);
         const s = HORLOGE.heure() + AVANCE + delai;
         numero++;
@@ -212,6 +214,15 @@
         const { a, b, titre, score } = match;
         dire({ type: "manche", n: numero, j1: a, j2: b, titre, score: { ...score }, zones, s }, delai + LIMITE);
         limite = HORLOGE.a(s + LIMITE, juger);
+      }
+      // le téléphone qui montre une cible pas encore touchée sort du jeu : la manche serait injuste, on la rejoue
+      function sorti(id) {
+        if (!touches || !cibles.some(z => z.tel === id && !(z.id in touches))) return;
+        clearTimeout(limite);
+        clearTimeout(tri);
+        touches = null;
+        const { a, b, titre, score } = match;
+        HORLOGE.a(dire({ type: "resultat", j1: a, j2: b, titre, gagnant: null, sorti: true, score: { ...score }, fini: false }, RESULTAT), lancerManche);
       }
       function noter(m) {
         if (!touches || m.n !== numero || !(m.id in match.score) || m.id in touches) return;
@@ -254,6 +265,8 @@
       vider();
       $("qui").innerHTML = $("phase").textContent = $("temps").textContent = "";
       return {
+        sorti,
+        reprise: () => derniere ? [derniere] : [],
         demarrer(_, debut) {
           if (!vu) surveiller(debut);
           if (!hote) return;
@@ -264,6 +277,7 @@
           if (m.type === "touche") { if (hote) noter(m); return; }
           if (!montrer[m.type] || m.k <= vu) return;
           vu = m.k;
+          derniere = m;
           surveiller(m.suite);
           HORLOGE.a(m.a, () => { if (vu === m.k) montrer[m.type](m); });
         }

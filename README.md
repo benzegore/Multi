@@ -54,6 +54,14 @@ Ne pas y échanger d'informations personnelles.
 Le son des jeux sort à 70 % de son maximum (`VOLUME` dans `dessins.js`). Une page web ne peut régler
 ni le volume ni la luminosité du téléphone.
 
+## Sorties accidentelles
+`retour.js` bloque les glissements partis des bords gauche et droit (`BORD`) pendant le jeu, et retient le bouton ou le geste « retour ».
+Un téléphone sorti quand même (page fermée, autre application) revient seul dans la partie s'il rouvre le jeu dans les 10 minutes (`VALIDE`) :
+il demande « revenir », l'hôte répond « retablir » avec le départ et l'étape en cours (`reprise` dans chaque jeu, `etat` avec `socle.js`).
+Ne pas donner ces noms, ni `sorti`, `revenu`, `quitte`, `arretee`, à un message d'un jeu : `app.js` les garde pour lui.
+La partie vit dans la page de l'hôte : si cette page est fermée, la partie s'arrête, mais la salle reste.
+Une page web ne peut bloquer ni le glissement du bas (accueil) ni celui du haut (notifications) : pour cela, Accès guidé (iPhone) ou épinglage (Android).
+
 ## Ajouter un jeu
 Créer `nom.js` qui définit `GAMES.nom = { name, consigne, regles, creer(api) }`. Pour un jeu arbitré par l'hôte,
 le plus simple est de partir de `socle.js` (mode d'emploi en haut du fichier) et de `chrono.js`,

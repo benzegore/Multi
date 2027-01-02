@@ -59,7 +59,7 @@
               (m.enjeu > 1 ? `<p class="enjeu">Cette manche vaut ${m.enjeu} points !</p>` : "") +
               `<div class="nombres${maximum > 9 ? " dense" : ""}">` + Array.from({ length: maximum }, (_, i) => `<button>${i + 1}</button>`).join("") + "</div>");
             s.rebours(s.zone.querySelector(".chiffre"), m.a + m.duree);
-            let v = 0;
+            let v = Math.round(HORLOGE.heure());       // plus grand à chaque retour dans la partie
             s.zone.querySelectorAll(".nombres button").forEach((b, i) => {
               b.onclick = () => {
                 s.zone.querySelector(".choisi")?.classList.remove("choisi");

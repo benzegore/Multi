@@ -119,9 +119,9 @@
               s.afficher("cartes", Array.from({ length: total }, (_, i) => `<div class="carton-intrus">${carte(i === place ? m.intrus : m.base)}</div>`).join(""));
               s.zone.style.setProperty("--colonnes", colonnes);
               s.zone.style.setProperty("--rangees", rangees);
-              essai = { v: 0, fautes: 0 };
+              essai = { v: Math.round(HORLOGE.heure()), fautes: 0 };      // v : plus grand à chaque retour dans la partie
               bloque = 0;
-              apparu = performance.now();
+              apparu = HORLOGE.surgie(m.debut);
               ouverte = m;
               SONS.surgir();
               [...s.zone.children].forEach((el, i) => { el.onpointerdown = e => { e.preventDefault(); toucher(m, el, i === place, e); }; });

@@ -6,13 +6,16 @@
 //     return s.jeu({
 //       etapes: { manche(m) { … } },      // affichage, sur TOUS les téléphones, à l'heure m.a
 //       autres(m) { … },                  // tout autre message (réponses) ; tester s.hote si c'est pour l'arbitre
+//       etat(id, neuf) { return [ … ] },  // facultatif : messages à redonner, après l'étape en cours, à un téléphone qui revient
+//       sorti(id) { … },                  // facultatif, chez l'hôte : ce téléphone vient de sortir du jeu
+//       deposer() { … },                  // facultatif : ce téléphone va sortir : envoyer ce qui ne l'est pas encore, et le renvoyer (return) pour le garder ici
 //       lancer() { … }                    // chez l'hôte seulement, au début de la partie
 //     });
 //   }
 window.SOCLE = ({ hote, moi, joueurs, styles, diffuser, ecran, presents }) => {
   const AVANCE = 500;          // une étape est annoncée un peu avant, pour absorber le retard réseau
   const zone = document.getElementById("plateau");
-  let minuteurs = [], arbitrage = [], garde, vu = 0, numero = 0;
+  let minuteurs = [], arbitrage = [], garde, vu = 0, numero = 0, derniere = null;
 
   const joueur = id => joueurs.find(j => j.id === id);
   const s = {
@@ -105,12 +108,13 @@ window.SOCLE = ({ hote, moi, joueurs, styles, diffuser, ecran, presents }) => {
       for (const d of delais) s.apres(d, () => diffuser(message));
     },
 
-    jeu({ etapes, autres, lancer }) {
+    jeu({ etapes, autres, lancer, etat, sorti, deposer }) {
       const toutes = { arret: m => s.sortie("Partie arrêtée", m.texte || "Plus personne ne joue."), ...etapes };
       // l'hôte a quitté ou perdu la connexion : ne pas laisser les autres bloqués
       const surveiller = h => {
         clearTimeout(garde);
-        garde = HORLOGE.a(h + 8000, () => s.sortie("Connexion perdue", "L'hôte ne répond plus."));
+        garde = HORLOGE.a(h + 8000, () => window.hoteMuet(() => s.sortie("Connexion perdue", "L'hôte ne répond plus."),
+          () => { if (SOCLE.courant === s && !document.getElementById("jeu").hidden) surveiller(HORLOGE.heure()); }));
       };
       s.afficher("info", "<h2>Prêt ?</h2>");
       return {
@@ -118,16 +122,22 @@ window.SOCLE = ({ hote, moi, joueurs, styles, diffuser, ecran, presents }) => {
           if (!vu) surveiller(debut);   // la première étape peut arriver juste avant : ne pas raccourcir son délai
           if (hote) lancer();
         },
+        // chez l'hôte : de quoi remettre un téléphone dans la partie
+        reprise: (id, neuf) => derniere ? [derniere, ...(etat?.(id, neuf) || [])] : [],
+        sorti, deposer,
         recevoir(m) {
           if (!Object.hasOwn(toutes, m.type)) return autres?.(m);
           if (m.k <= vu) return;
           vu = m.k;
+          derniere = m;
           surveiller(m.suite);
-          HORLOGE.a(m.a, () => {
+          const montrer = () => {
             if (vu !== m.k) return;
             s.vider();
             toutes[m.type](m);
-          });
+          };
+          // étape redonnée à un téléphone qui revient : tout de suite, les messages suivants en dépendent
+          if (m.a <= HORLOGE.heure()) montrer(); else HORLOGE.a(m.a, montrer);
         }
       };
     }

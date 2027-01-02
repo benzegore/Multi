@@ -54,7 +54,7 @@ GAMES.rush = {
     const recus = {};                      // hôte : derniers points reçus de chaque téléphone
     const scores = Object.fromEntries(joueurs.map(j => [j.id, 0]));
     const touches = {};                    // points marqués sur ce téléphone, par joueur, depuis le début
-    let phases = [], origine = 0, sac = [], doubler, horloge, envoi, finie = false, envoyees = 0, total = 0, conclu = false;
+    let phases = [], origine = 0, sac = [], doubler, horloge, envoi, finie = false, envoyees = 0, total = 0, conclu = false, resultat = null, finVue = false;
 
     function effacer(i) {
       clearTimeout(affiche[i]?.minuteur);
@@ -127,6 +127,8 @@ GAMES.rush = {
     }
 
     function fin() {
+      if (finVue) return;
+      finVue = true;
       arreter();
       const classement = joueurs
         .map(j => ({ ...j, pts: scores[j.id] }))
@@ -172,11 +174,20 @@ GAMES.rush = {
         allumer(Math.random() < .5 ? 0 : 1);
         surcharger();
       },
+      deposer() { envoyerPoints(finie); return { type: "points", de: moi, touches }; },
+      // téléphone revenu : ses points déjà comptés, et la fin si elle a été annoncée
+      reprise: (id, neuf) => [neuf && recus[id] && { ...recus[id], rendu: true }, resultat].filter(Boolean),
       recevoir(m) {
-        if (m.type === "points" && hote) {
+        if (m.rendu) {
+          const n = Object.values(m.touches).reduce((a, n) => a + n, 0);
+          if (m.de !== moi || n <= total) return;
+          Object.assign(touches, m.touches);
+          total = n;
+        } else if (m.type === "points" && hote) {
           recus[m.de] = m;
           if (joueurs.every(j => recus[j.id]?.dernier)) conclure();
         } else if (m.type === "fin") {
+          resultat = m;
           Object.assign(scores, m.scores);
           HORLOGE.a(m.a, fin);
         }

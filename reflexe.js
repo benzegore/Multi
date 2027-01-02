@@ -56,12 +56,12 @@
       // l'hôte a quitté ou perdu la connexion : ne pas laisser les autres bloqués
       function surveiller(h) {
         clearTimeout(garde);
-        garde = HORLOGE.a(h, () => {
+        garde = HORLOGE.a(h, () => window.hoteMuet(() => {
           vider();
           phase = "repos";
           afficher("info", `<h2>Connexion perdue</h2><p>L'hôte ne répond plus.</p><button class="btn prim">Retour à la salle</button>`);
           zone.querySelector("button").onclick = () => { vider(); window.retourSalle(); };
-        });
+        }, () => { if (!$("jeu").hidden) surveiller(HORLOGE.heure() + 8000); }));
       }
 
       function repondre(reponse) {
@@ -103,9 +103,9 @@
           if (phase !== "attente" || manche !== m.n) return;
           afficher("visible", DESSINS.cible(c));
           phase = "visible";
-          apparu = performance.now();
+          apparu = HORLOGE.surgie(m.s);
           SONS.surgir();
-          minuteurs.push(setTimeout(() => { if (phase === "visible") repondre({ faute: "tard" }); }, LIMITE));
+          minuteurs.push(setTimeout(() => { if (phase === "visible") repondre({ faute: "tard" }); }, apparu + LIMITE - performance.now()));
         }));
       }
 
@@ -172,13 +172,16 @@
         if (numero < manches) HORLOGE.a(a + BILAN, lancer);
       }
 
+      let derniere = null;                  // étape en cours, redonnée à un téléphone qui revient
       afficher("info", "<h2>Prêt ?</h2>");
       return {
+        reprise: () => derniere ? [derniere] : [],
         demarrer(_, debut) {
           if (!manche) surveiller(debut + 8000);
           if (hote) lancer();
         },
         recevoir(m) {
+          if (m.type === "manche" || m.type === "bilan") derniere = m;
           if (m.type === "manche") montrerManche(m);
           else if (m.type === "reaction") { if (hote) noter(m); }
           else if (m.type === "bilan") montrerBilan(m);

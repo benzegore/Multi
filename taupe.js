@@ -151,14 +151,14 @@
       // l'hôte a quitté ou perdu la connexion : ne pas laisser les autres bloqués
       function surveiller(h) {
         clearTimeout(garde);
-        garde = HORLOGE.a(h, () => {
+        garde = HORLOGE.a(h, () => window.hoteMuet(() => {
           if (vu || $("jeu").hidden) return;
           vu = true;
           nettoyer();
           $("verdict").textContent = "Connexion perdue";
           $("classement").innerHTML = "";
           ecran("fin");
-        });
+        }, () => { if (!vu && !$("jeu").hidden) surveiller(HORLOGE.heure() + 8000); }));
       }
 
       // une manche commence à l'heure commune debut ; score : celui des rouges, à battre par les bleus
@@ -212,6 +212,7 @@
 
       // ---- chez l'hôte seulement ----
       const scores = [], modele = [];                 // modele : les bêtes des rouges, rejouées pour les bleus
+      let partiels = {}, debutBleus = 0, derniere = null;      // partiels : touches d'un téléphone sorti en cours de manche
       let recus = {}, occupees = new Map(), annoncees = 0;
       // place libre au hasard ; à défaut, si attendre, celle qui se libère en premier
       function placer(a, attendre) {
@@ -233,6 +234,7 @@
       function arbitrer(n, debut) {
         const terme = debut + duree * 1000;
         recus = {};
+        partiels = {};
         occupees = new Map();
         annoncees = 0;
         HORLOGE.a(terme + GRACE, () => conclure(n));
@@ -264,7 +266,7 @@
       function conclure(n) {
         if (scores[n]) return;
         let taupes = 0, herissons = 0;
-        for (const r of Object.values(recus)) { taupes += r.taupes; herissons += r.herissons; }
+        for (const r of Object.values({ ...partiels, ...recus })) { taupes += r.taupes; herissons += r.herissons; }
         scores[n] = { score: Math.max(0, taupes - MALUS * herissons), taupes, herissons, annoncees };
         const h = HORLOGE.heure(), m = n ? { type: "taupe-fin", scores, a: h + AVANCE } : { type: "taupe-suite", score: scores[0].score, debut: h + AVANCE + PAUSE };
         for (const d of [0, 300, 900]) setTimeout(diffuser, d, m);
@@ -275,7 +277,18 @@
           duree = secondes;
           preparer(0, debut + INTRO);
         },
+        deposer() {
+          const m = { type: "taupe-compte", m: manche, de: moi, ...compte, partiel: true };
+          if (jouee && (compte.taupes || compte.herissons)) diffuser(m);
+          return m;
+        },
+        reprise: (id, neuf) => [debutBleus && { type: "taupe-suite", score: scores[0].score, debut: debutBleus },
+          neuf && partiels[id] && { ...partiels[id], rendu: true }, derniere].filter(Boolean),
         recevoir(m) {
+          if (m.rendu) { if (m.de === moi && m.m === manche && m.taupes + m.herissons > compte.taupes + compte.herissons) compte = { taupes: m.taupes, herissons: m.herissons }; return; }
+          if (m.partiel) { if (hote && m.m === manche) partiels[m.de] = m; return; }
+          if (m.type === "taupe-suite") debutBleus = m.debut;
+          if (m.type === "taupe-fin") derniere = m;
           if (m.type === "taupes") m.liste.filter(z => z.tel === moi).forEach(z => plan(z.a, () => sortir(z)));
           else if (m.type === "taupe-compte" && hote && m.m === manche) {
             recus[m.de] = m;

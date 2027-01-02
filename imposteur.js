@@ -94,7 +94,7 @@
             s.afficher("choix", `<div class="barre"><p>Vote secret</p><b class="chiffre"></b></div><h2>Qui est l'imposteur ?</h2><div class="cases${autres.length > 8 ? " dense" : ""}">` +
               autres.map(j => `<button data-id="${j.id}">${DESSINS.badge(j.c)}<span>${DESSINS.nomHtml(j)}</span></button>`).join("") + "</div>");
             s.rebours(s.zone.querySelector(".chiffre"), m.a + m.duree);
-            let v = 0;
+            let v = Math.round(HORLOGE.heure());       // plus grand à chaque retour dans la partie
             s.zone.querySelectorAll("button").forEach(b => {
               b.onclick = () => {
                 s.zone.querySelector(".choisi")?.classList.remove("choisi");

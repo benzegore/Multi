@@ -120,6 +120,15 @@
         vivants = vivants.filter(id => !sortis.includes(id));
         s.arbitre(s.dire({ type: "sortie", sortis }, SORTIE), vivants.length === 2 ? finale : lancer);
       }
+      // le téléphone qui montre un animal pas encore touché sort du jeu : son joueur serait éliminé sans y être pour rien
+      function sorti(id) {
+        if (!temps || !tuiles.some(t => t.tel === id && !(t.qui in temps))) return;
+        clearTimeout(limite);
+        clearTimeout(bientot);
+        bientot = 0;
+        temps = null;
+        reprendre("Un téléphone est sorti du jeu.");
+      }
       function reprendre(texte) { s.arbitre(s.dire({ type: "reprise", texte }, REPRISE), lancer); }
       function finale() { s.arbitre(s.dire({ type: "finale", vivants }, FINALE), lancer); }
       function terminer() {
@@ -150,6 +159,7 @@
 
       return s.jeu({
         lancer: () => vivants.length === 2 ? finale() : lancer(),
+        sorti,
         etapes: {
           manche(m) {
             s.afficher("dernier", '<div class="zone"></div><div class="zone"></div>');
@@ -168,7 +178,7 @@
                 zone.style.setProperty("--c", s.teinte(t.qui));
                 zone.classList.add("on");
                 zone.insertAdjacentHTML("beforeend", `<div class="cible">${DESSINS.cible(s.couleur(t.qui))}</div>`);
-                const depart = performance.now();
+                const depart = HORLOGE.surgie(m.a + m.duree);
                 zone.onpointerdown = e => { e.preventDefault(); prendre(zone, t, m.n, depart, e); };
               }
               if (miennes.length) SONS.surgir();
@@ -179,7 +189,7 @@
         },
         autres(m) {
           if (!s.hote) return;
-          if (m.type === "ecran") return void (m.cache ? caches.add(m.id) : caches.delete(m.id));
+          if (m.type === "ecran") { if (m.cache) { caches.add(m.id); sorti(m.id); } else caches.delete(m.id); return; }
           if (m.type !== "touche" || !temps || m.n !== manche || m.qui in temps || !vivants.includes(m.qui)) return;
           temps[m.qui] = m.ms;
           const reste = vivants.length - Object.keys(temps).length;

@@ -117,6 +117,7 @@
           vider();
           $("phase").textContent = "";
           const nom = DESSINS.nomHtml(joueur(m.qui));
+          if (m.sorti) return annoncer([m.qui], "On recommence !", `Un téléphone est sorti du jeu. ${nom} rejoue.`);
           annoncer([m.qui], m.ok ? "Réussi !" : m.tard ? "Temps écoulé !" : "Raté !",
             m.ok ? `${nom} a retrouvé ${zones(m.taille)}.` : `${nom} avait ${zones(m.taille)} à retrouver.`);
           if (m.ok) SONS.jouer(523, 659, 784); else SONS.jouer(220, 165);
@@ -182,6 +183,16 @@
         diffuser({ type: "verdict", n, qui, ok, tard, taille, a });
         HORLOGE.a(a + VERDICT, suivant);
       }
+      // un téléphone sort alors que le joueur doit encore y toucher une zone : ce n'est pas sa faute, il rejoue
+      function sorti(id) {
+        if (!passage?.suite.slice(passage.trouvees).some(z => z.tel === id)) return;
+        clearTimeout(passage.limite);
+        const { qui, n } = passage, a = HORLOGE.heure() + AVANCE;
+        passage = null;
+        file.unshift(qui);
+        diffuser({ type: "verdict", n, qui, sorti: true, taille, a });
+        HORLOGE.a(a + VERDICT + 600, suivant);
+      }
       function toucher(m) {
         if (passage?.n !== m.n) return;
         passage.touches.push(m);
@@ -217,15 +228,19 @@
           .map((id, _, liste) => ({ id, record: record[id] || 0, rang: 1 + liste.filter(x => valeur(x) > valeur(id)).length }));
       }
 
+      let derniere = null;                  // étape en cours, redonnée à un téléphone qui revient
       vider();
       $("qui").innerHTML = $("phase").textContent = "";
       return {
+        sorti,
+        reprise: () => derniere ? [derniere] : [],
         demarrer() {
           if (!hote) return;
           file = [...vivants];
           suivant();
         },
         recevoir(m) {
+          if (["passage", "verdict", "bilan", "fin"].includes(m.type)) derniere = m;
           if (m.type === "passage") montrerPassage(m);
           else if (m.type === "touche") { if (hote) toucher(m); }
           else if (m.type === "verdict") montrerVerdict(m);

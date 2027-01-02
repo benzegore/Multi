@@ -240,6 +240,7 @@
           },
           fin(m) { s.fin(s.gagnant(m.lignes[0].id), m.lignes.map(l => ({ ...l, pts: l.passes, unite: l.passes > 1 ? "renvois" : "renvoi" }))); }
         },
+        etat: () => bombe && !bombe.finie && bombe.n ? [{ type: "passe", b: bombe.b, n: bombe.n, de: bombe.de, qui: bombe.qui, a: bombe.a, cumul: bombe.cumul }] : [],
         autres(m) {
           if (m.type === "passe") { if (poser(m)) passes[m.de]++; }
           else if (m.type === "boum" && s.hote) {

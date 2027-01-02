@@ -192,7 +192,7 @@ applaudirait au mauvais moment d'un spectacle ?`.split("\n").map(q => "Qui " + q
             s.afficher("choix question", `<div class="barre"><p>Question ${m.n} / ${manches}</p><b class="chiffre"></b></div><h3>${m.texte}</h3><div class="cases${s.ids.length > 8 ? " dense" : ""}">` +
               s.joueurs.map(j => `<button data-id="${j.id}">${DESSINS.badge(j.c)}<span>${j.id === s.moi ? "Moi" : DESSINS.nomHtml(j)}</span></button>`).join("") + "</div>");
             s.rebours(s.zone.querySelector(".chiffre"), m.a + m.duree);
-            let v = 0;
+            let v = Math.round(HORLOGE.heure());       // plus grand à chaque retour dans la partie
             s.zone.querySelectorAll(".cases button").forEach(b => {
               b.onclick = () => {
                 s.zone.querySelector(".choisi")?.classList.remove("choisi");

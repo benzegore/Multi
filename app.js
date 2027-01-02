@@ -1,9 +1,13 @@
 const $ = id => document.getElementById(id);
 const STYLES = DESSINS.teintes.map(t => [t]);   // une couleur par joueur, 16 joueurs au plus
-const moi = Math.random().toString(36).slice(2, 10);
-let canal, pseudo = "", hote = false, joueurs = [], enCours = false, jeu, mode = "rush";
+let moi = Math.random().toString(36).slice(2, 10);      // gardé quand le joueur revient après une sortie accidentelle
+let client, salon, canal, pseudo = "", hote = false, joueurs = [], enCours = false, jeu, mode = "rush";
 
 // règles affichées avant la partie : { id, duree, zones, manches }, ou null ; prets : ceux qui ont touché « J'ai compris »
+// départ de la partie en cours ; téléphones cachés (écran éteint, autre application) ; joueurs absents : heure de leur disparition
+let departEnCours = null, hoteSilencieux = false;
+const caches = new Set(), absents = new Map(), couleurs = new Map();
+const PATIENCE = 8000;      // un joueur qui disparaît garde sa place et son animal pendant ce temps
 let regles = null, prets = new Set(), entre = false, dernierDepart, annonce = 0, reglesFinies = 0;
 
 for (const [titre, partage] of [["Téléphones posés sur la table", true], ["Chacun son téléphone", false]]) {
@@ -13,7 +17,7 @@ for (const [titre, partage] of [["Téléphones posés sur la table", true], ["Ch
   $("mode").append(groupe);
 }
 $("mode").value = mode;   // le navigateur peut avoir gardé l'ancien choix
-$("mode").onchange = () => {
+$("mode").onchange = e => {
   // un jeu déclare les réglages dont il se sert, avec leur valeur de départ : reglages: { manches: 3 }
   const choisis = GAMES[$("mode").value].reglages || {};
   document.querySelectorAll("[data-reglage]").forEach(e => {
@@ -21,7 +25,7 @@ $("mode").onchange = () => {
     if (!e.hidden) $(e.dataset.reglage).value = choisis[e.dataset.reglage];
   });
   etat("");
-  majJoueurs();           // les autres téléphones affichent la règle du jeu choisi
+  if (!e.sansEnvoi) majJoueurs();           // les autres téléphones affichent la règle du jeu choisi
 };
 const invite = new URLSearchParams(location.search).get("salon");
 $("affiche").innerHTML = DESSINS.affiche();
@@ -71,7 +75,7 @@ function scanner() {
 
 // victoire : seulement pour la page de fin d'un jeu sans rang (équipes, tous ensemble)
 function ecran(nom, victoire) {
-  for (const e of ["accueil", "partage", "installation", "scan", "entree", "salle", "regles", "jeu", "fin"]) $(e).hidden = e !== nom;
+  for (const e of ["accueil", "partage", "installation", "scan", "entree", "revenir", "salle", "regles", "jeu", "fin"]) $(e).hidden = e !== nom;
   SUIVI.ecran(nom);
   couleurPage(nom);
   scrollTo(0, 0);
@@ -126,9 +130,17 @@ function recevoir(m) {
   if (HORLOGE.recevoir(m)) return;
   if (m.type === "joueurs") { if (m.v < annonce) return; annonce = m.v; joueurs = m.liste; mode = m.mode; SUIVI.salle(GAMES[mode].name, joueurs.length); afficherAttente(); suivreRegles(m); }
   else if (m.type === "pret") { if (regles?.id === m.r) { prets.add(m.id); afficherPrets(); } }
+  else if (m.type === "revenir") { if (hote) accueillir(m); }
+  else if (m.type === "retablir") { if (m.pour === moi) reprendrePartie(m); }
+  else if (m.type === "revenu") { if (!hote && (hoteSilencieux || (!enCours && departEnCours))) demanderReprise(); }      // l'hôte est de retour
+  else if (m.type === "arretee") { if (!hote) arreterPartie("Le téléphone de l'hôte est sorti du jeu : la partie s'est arrêtée."); }
+  else if (m.type === "quitte") { absents.set(m.id, -Infinity); if (hote) majJoueurs(); }
+  else if (m.type === "sorti") { caches.add(m.id); if (enCours && hote) jeu.sorti?.(m.id); }
   else if (m.type === "depart") {
     if (m.a === dernierDepart || !m.joueurs.some(j => j.id === moi)) return;   // envoyé plusieurs fois
     dernierDepart = m.a;
+    departEnCours = m;
+    hoteSilencieux = false;
     enCours = true;
     regles = null;
     reglesFinies = m.r;
@@ -141,11 +153,15 @@ function recevoir(m) {
     $("jeu").classList.toggle("plein", !!GAMES[m.mode].plateau);
     $("temps").textContent = m.mode === "rush" ? m.duree : "";
     jeu = GAMES[m.mode].creer({ hote, moi, joueurs: m.joueurs, styles: STYLES, diffuser, ecran, zones: m.zones, manches: m.manches, duree: m.duree, points: m.points,
-      presents: () => Object.keys(canal.presenceState()) });
+      presents: () => {
+        const la = Object.keys(canal.presenceState()), vus = la.filter(id => !caches.has(id));
+        return GAMES[m.mode].partage && vus.length ? vus : la;      // sur la table, rien sur un téléphone à l'écran éteint
+      } });
     VEILLE.activer();
     // tous les téléphones suivent la même horloge, quel que soit leur retard réseau
     HORLOGE.secours(m.h);
     const debut = m.a + 3000;
+    if (m.reprise && HORLOGE.heure() >= debut) { compte(0); return jeu.demarrer(m.duree, debut); }      // revenu en cours de partie
     $("compte").hidden = false;
     $("compte").textContent = "";
     HORLOGE.a(m.a, function pas() {
@@ -155,11 +171,88 @@ function recevoir(m) {
       HORLOGE.a(debut - (n - 1) * 1000, pas);
     });
   }
-  else if (enCours) jeu.recevoir(m);
+  else if (enCours) {
+    if (m.type === "ecran" && !m.cache) caches.delete(m.id);
+    jeu.recevoir(m);
+  } else if (m.type === "ecran" && !m.cache) caches.delete(m.id);
+}
+
+// ---- sortie accidentelle et retour dans la partie (voir retour.js) ----
+// Le téléphone demande à l'hôte où en est la partie ; l'hôte répond avec le départ et l'étape en cours.
+let demandes = [], essaiReprise;
+function demanderReprise(echec, succes) {
+  demandes.push({ echec, succes });
+  if (demandes.length > 1) return;
+  let n = 0;
+  (function essai() {
+    if (n++ === 4) { const d = demandes; demandes = []; return d.forEach(x => x.echec?.()); }
+    envoyer({ type: "revenir", id: moi, neuf: dernierDepart === undefined });      // neuf : la page a été rechargée
+    essaiReprise = setTimeout(essai, 1500);
+  })();
+}
+function accueillir({ id, neuf }) {
+  caches.delete(id);
+  absents.delete(id);
+  const dedans = enCours && departEnCours.joueurs.some(j => j.id === id);
+  envoyer({ type: "retablir", pour: id, ...(dedans && { depart: { ...departEnCours, h: HORLOGE.heure() }, finie: !$("fin").hidden, suite: jeu.reprise?.(id, neuf) || [] }) });
+  if (!enCours) majJoueurs();
+}
+function reprendrePartie({ depart, finie, suite }) {
+  clearTimeout(essaiReprise);
+  const d = demandes;
+  demandes = [];
+  hoteSilencieux = false;
+  if (!depart) {                       // l'hôte est dans la salle : la partie est finie, ou pas commencée
+    if (!$("revenir").hidden || (enCours && !$("jeu").hidden)) arreterPartie("");
+  } else if (depart.a !== dernierDepart) {
+    joueurs = depart.joueurs;
+    mode = depart.mode;
+    recevoir({ ...depart, reprise: true });
+    suite.forEach(m => jeu.recevoir(m));
+    const depot = avant?.depot;
+    if (depot?.a === depart.a) jeu.recevoir(depot.m);
+  } else if (enCours) suite.forEach(m => { if (!m.rendu) jeu.recevoir(m); });
+  else if (!finie) return location.reload();      // sorti de la partie par erreur : elle est reprise au chargement
+  d.forEach(x => x.succes?.());
+}
+// retour à la salle sans passer par les résultats
+function arreterPartie(texte) {
+  const jouait = enCours || !$("revenir").hidden;
+  enCours = false;
+  SOCLE.courant?.arreter();
+  if (!jouait) return;
+  compte(0);
+  ecran("salle");
+  afficherAttente();
+  etat(texte);
+}
+// l'hôte n'a rien dit depuis trop longtemps : lui demander avant d'annoncer une connexion perdue
+window.hoteMuet = (echec, succes) => hote ? succes() : demanderReprise(() => { hoteSilencieux = true; echec(); }, succes);
+
+// La page est de nouveau visible. Connexion coupée pendant l'absence, ou peut-être morte sans le savoir : en ouvrir une neuve.
+RETOUR.suivre(() => {
+  if (!canal) return;
+  // gardé aussi dans ce téléphone : un message envoyé pendant que la page se ferme peut se perdre
+  const depot = enCours && jeu.deposer?.();
+  RETOUR.noter({ depot: depot && { a: dernierDepart, m: { ...depot, rendu: true } } });
+  diffuser({ type: "sorti", id: moi });
+}, duree => {
+  if (!canal || !entre) return;
+  if (duree > 5000 || client.realtime?.isConnected?.() === false) relier(); else annoncerRetour();
+});
+function annoncerRetour() {
+  diffuser({ type: "ecran", id: moi, cache: false });
+  if (hote) envoyer({ type: "revenu" }); else demanderReprise();
+}
+function quitter() {
+  RETOUR.oublier();
+  if (canal) envoyer({ type: "quitte", id: moi });
+  setTimeout(() => location.replace(location.pathname), 120);      // le temps que le message parte
 }
 
 window.retourSalle = () => {
   enCours = false;
+  if (!hoteSilencieux) departEnCours = null;      // sinon la partie continue peut-être : y revenir quand l'hôte répond
   ecran("salle");
   if (hote) majJoueurs();
 };
@@ -168,13 +261,26 @@ window.retourSalle = () => {
 function majJoueurs() {
   if (enCours) return;
   const etats = canal.presenceState(), presents = Object.keys(etats);
-  const liste = joueurs.filter(j => presents.includes(j.id));
+  const liste = joueurs.filter(j => presents.includes(j.id) || performance.now() - (absents.get(j.id) ?? -Infinity) < PATIENCE);
   for (const id of presents) {
     if (liste.length >= STYLES.length || liste.some(j => j.id === id)) continue;
-    const c = STYLES.findIndex((_, i) => !liste.some(j => j.c === i));
+    const libre = i => !liste.some(j => j.c === i), avant = couleurs.get(id);      // un joueur qui revient retrouve son animal
+    const c = avant !== undefined && libre(avant) ? avant : STYLES.findIndex((_, i) => libre(i));
     liste.push({ id, c, nom: etats[id][0]?.nom });
   }
+  for (const j of liste) couleurs.set(j.id, j.c);
+  RETOUR.noter({ joueurs: liste, mode: $("mode").value });
   diffuser({ type: "joueurs", liste, mode: $("mode").value, regles, prets: [...prets], v: HORLOGE.heure() });
+}
+// note qui disparaît et qui revient, même pendant une partie
+function suivrePresences() {
+  const la = Object.keys(canal.presenceState());
+  for (const j of joueurs) {
+    if (la.includes(j.id)) { absents.delete(j.id); continue; }
+    if (!absents.has(j.id)) absents.set(j.id, performance.now());
+    else if (absents.get(j.id) !== -Infinity) continue;
+    if (enCours) jeu.sorti?.(j.id); else setTimeout(majJoueurs, PATIENCE + 100);
+  }
 }
 // renvoyé une fois, au cas où le message se perde
 function majRegles() { majJoueurs(); setTimeout(majJoueurs, 500); }
@@ -243,7 +349,7 @@ $("pret").onclick = () => {
 };
 $("forcer").onclick = () => partir();
 $("renoncerregles").onclick = () => {
-  if (!hote) return location.replace(location.pathname);
+  if (!hote) return quitter();
   regles = null;
   ecran("salle");
   majRegles();
@@ -261,24 +367,40 @@ function connecter(code) {
   if (!window.supabase || !CONFIG.url || !CONFIG.key) return etat("Supabase non chargé ou config.js incomplet.");
   $("creer").disabled = $("rejoindre").disabled = true;
   etat("Connexion…");
-  const client = supabase.createClient(CONFIG.url, CONFIG.key);
-  canal = client.channel("rush:" + code, { config: { presence: { key: moi } } });
+  salon = code;
+  RETOUR.noter({ code, moi, pseudo, hote, ...(hote && { origine: HORLOGE.origine() }) });
+  relier();
+}
+// ouvre la connexion à la salle ; rappelée si elle est morte pendant que la page était cachée
+function relier() {
+  const code = salon, ancienClient = client, ancien = canal;
+  client = supabase.createClient(CONFIG.url, CONFIG.key);
+  const actuel = canal = client.channel("rush:" + code, { config: { presence: { key: moi } } });
+  ancienClient?.removeChannel?.(ancien);
   canal
     .on("broadcast", { event: "m" }, ({ payload }) => recevoir(payload))
     .on("presence", { event: "sync" }, () => {
-      if (!hote) return;
+      if (!hote || canal !== actuel) return;
+      suivrePresences();
       majJoueurs();
       SUIVI.presents(Object.values(canal.presenceState()).map(e => e[0]?.nom || ""));   // même pendant une partie
     })
     .subscribe(async statut => {
+      if (canal !== actuel) return;
       if (statut === "SUBSCRIBED") {
         await canal.track({ moi, nom: pseudo });
         HORLOGE.demarrer({ envoyer, moi, hote });
         etat("");
-        if (entre) return;   // reconnexion : garder l'écran en cours
+        if (entre) return annoncerRetour();   // reconnexion : garder l'écran en cours
         entre = true;
         if (hote) SUIVI.demarrer(client);   // pour admin.html
-        if (!regles) ecran("salle");
+        const revient = !$("revenir").hidden;
+        if (revient && hote) envoyer({ type: "arretee" });      // la partie vivait dans la page de l'hôte : elle est perdue, pas la salle
+        if (revient && !hote) setTimeout(() => {                // le temps de régler l'horloge
+          envoyer({ type: "ecran", id: moi, cache: false });
+          demanderReprise(() => { if ($("revenir").hidden) return; RETOUR.oublier(); location.replace(location.pathname); });
+        }, 400);
+        else if (!regles) ecran("salle");
         afficherAttente();
         $("codesalle").textContent = code;
         if (hote) {
@@ -289,7 +411,7 @@ function connecter(code) {
           if (window.QRCode) new QRCode($("qr"), { text: lien, width: 400, height: 400 });
         }
       } else if (statut === "CHANNEL_ERROR" || statut === "TIMED_OUT") {
-        etat("Connexion impossible : vérifie config.js et recharge la page.");
+        etat(entre ? "Connexion coupée, nouvel essai…" : "Connexion impossible : vérifie config.js et recharge la page.");
       }
     });
 }
@@ -307,6 +429,22 @@ $("lancer").onclick = () => {
   majRegles();            // affiche les règles sur tous les téléphones
 };
 $("retour").onclick = () => window.retourSalle();
-$("quitter").onclick = () => location.replace(location.pathname);
+$("quitter").onclick = $("abandonner").onclick = quitter;
 // lien ouvert depuis l'appareil photo du téléphone : entrée directe dans la salle
-if (invite) demanderPseudo(invite.trim().toUpperCase());
+const entrer = () => { if (invite) demanderPseudo(invite.trim().toUpperCase()); };
+// page rechargée ou rouverte juste après une sortie : retour dans la même salle, avec le même animal
+const avant = RETOUR.ancienne();
+if (!avant || location.search.includes("installer") || (invite && invite.trim().toUpperCase() !== avant.code)) entrer();
+else RETOUR.libre(avant.moi).then(oui => {
+  if (!oui) return entrer();
+  ({ moi, pseudo, hote } = avant);
+  if (hote) {
+    HORLOGE.reprendre(avant.origine);
+    joueurs = avant.joueurs || [];
+    for (const j of joueurs) { couleurs.set(j.id, j.c); absents.set(j.id, performance.now()); }
+    if (GAMES[avant.mode]) { $("mode").value = mode = avant.mode; $("mode").onchange.call(null, { sansEnvoi: true }); }
+    setTimeout(() => majJoueurs(), PATIENCE + 100);
+  }
+  ecran("revenir");
+  connecter(avant.code);
+});

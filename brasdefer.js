@@ -71,7 +71,10 @@
       s.zone.onpointerup = s.zone.onpointercancel = e => doigts.delete(e.pointerId);
       function jouerMatch(m) {
         doigts.clear();
-        const actuel = tape = { depart: performance.now(), derniere: -Infinity, total: 0, par: [] };
+        const actuel = tape = { depart: HORLOGE.surgie(m.debut), derniere: -Infinity, total: 0, par: [] };
+        // téléphone revenu en cours de match : ses tapes déjà reçues par les autres
+        tirs[s.moi].forEach((n, i, c) => { actuel.par[i] = n - (c[i - 1] || 0); actuel.total = n; });
+        s.zone.querySelector(".tapes").textContent = actuel.total;
         (function envoyer() {
           if (tape !== actuel) return;
           // seulement les tranches terminées
@@ -185,6 +188,7 @@
             s.fin(DESSINS.nom(s.joueur(m.lignes[0].id)) + " remporte la finale !", m.lignes.map(l => ({ ...l, unite: l.pts > 1 ? "victoires" : "victoire" })));
           }
         },
+        etat: () => match ? Object.entries(tirs).filter(([, c]) => c.length).map(([id, c]) => ({ type: "tire", n: match.n, id, c })) : [],
         autres(m) {
           if (m.type !== "tire") return;
           if (match?.n === m.n && m.c.length > (tirs[m.id]?.length ?? Infinity)) { tirs[m.id] = m.c; tirer(); }

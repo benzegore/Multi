@@ -180,7 +180,8 @@
       // l'hôte a quitté ou perdu la connexion : ne pas laisser les autres bloqués
       function surveiller(ms) {
         clearTimeout(garde);
-        garde = setTimeout(() => sortie("Connexion perdue", "L'hôte ne répond plus."), ms);
+        garde = setTimeout(() => window.hoteMuet(() => sortie("Connexion perdue", "L'hôte ne répond plus."),
+          () => { if (phase !== "fini" && !$("jeu").hidden) surveiller(BATTEMENT + 8000); }), ms);
       }
 
       // ---- le doigt ----
@@ -222,7 +223,7 @@
       document.addEventListener("visibilitychange", cachee);
 
       // renvoyé une fois : un message perdu écarterait un joueur du départ ; n : le plus récent l'emporte
-      let signaux = 0, renvoi;
+      let signaux = Math.round(HORLOGE.heure()), renvoi;      // plus grand à chaque retour dans la partie
       function signaler(oui) {
         const m = { type: "froid-pose", id: moi, oui, n: ++signaux };
         clearTimeout(renvoi);
@@ -349,7 +350,7 @@
           phase = "sorti";
           cercle.hidden = true;
           informer("");
-          return dire("<h2>Trop tard !</h2><p>Tu n'avais pas posé ton doigt.</p>");
+          return dire(m.retour ? "<h2>Tu as lâché !</h2><p>Sortir du jeu, c'est lâcher. Regarde la fin.</p>" : "<h2>Trop tard !</h2><p>Tu n'avais pas posé ton doigt.</p>");
         }
         informer("C'est parti dans un instant : ne lâche plus !");
         plan(m.s, () => {
@@ -458,9 +459,17 @@
         "froid-reprise"(m) { clearTimeout(coupures[m.id]); }
       };
 
+      let derniere = null;
+      // un téléphone revenu après avoir fermé la page a forcément levé le doigt
+      function reprise(id, neuf) {
+        if (neuf && enJeu?.has(id)) sortir(id, HORLOGE.heure() - depart);
+        if (derniere?.type !== "froid-go") return derniere ? [derniere] : [];
+        return [{ ...derniere, vivants: [...enJeu], retour: true }, { type: "froid-etat", k: ++etape, vivants: [...enJeu] }];
+      }
       cercle.hidden = true;
       dire("<h2>Prépare ton doigt…</h2>");
       return {
+        reprise,
         demarrer(_, debut) {
           surveiller(12000);
           tourner();
@@ -471,6 +480,7 @@
         },
         recevoir(m) {
           if (hote && arbitrer[m.type]) return arbitrer[m.type](m);
+          if (["froid-ouvre", "froid-go", "froid-fin", "froid-arret"].includes(m.type)) derniere = m;
           if (m.type === "froid-ouvre") HORLOGE.a(m.a, () => ouvrirPose(m));
           else if (m.type === "froid-go") partir(m);
           else if (m.type === "froid-etat") suivre(m);

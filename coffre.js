@@ -61,11 +61,11 @@
       // l'hôte a quitté ou perdu la connexion : ne pas laisser les autres bloqués
       function surveiller(h) {
         clearTimeout(garde);
-        garde = HORLOGE.a(h + 8000, () => {
+        garde = HORLOGE.a(h + 8000, () => window.hoteMuet(() => {
           vider();
           plein(`<h2>Connexion perdue</h2><p>L'hôte ne répond plus.</p><button class="btn prim">Retour à la salle</button>`);
           $("annonce").querySelector("button").onclick = () => { vider(); window.retourSalle(); };
-        });
+        }, () => { if (!$("jeu").hidden) surveiller(HORLOGE.heure()); }));
       }
       function chrono() {
         clearTimeout(chrono.suite);
@@ -102,7 +102,7 @@
           $("annonce").hidden = true;
           if (mien) cases.forEach((el, i) => { el.innerHTML = `<b class="numero">${mien[i]}</b>`; });
           $("qui").innerHTML = m.code.map((z, k) => m.indices[k] === moi ? `<span data-rang="${k}">${ieme(k + 1)} : <b>${m.zones[z.tel][z.i]}</b></span>` : "").join("");
-          avancement(0);
+          avancement(m.pas || 0);              // pas : téléphone revenu alors que le code est commencé
           ouvert = true;
           chrono();
         });
@@ -143,7 +143,7 @@
       const montrer = { coffre: montrerCoffre, "coffre-ouvert": montrerOuvert, "coffre-fin": montrerFin };
 
       // ---- arbitrage, chez l'hôte seulement ----
-      let etape = 0, numero = 0, rang = 0, jeu = null, trouves = 0, erreurs = 0, ronde;
+      let etape = 0, numero = 0, rang = 0, jeu = null, trouves = 0, erreurs = 0, ronde, derniere = null;
 
       function telephones() {
         const la = presents(), tels = joueurs.map(j => j.id).filter(id => la.includes(id));
@@ -243,6 +243,8 @@
 
       vider();
       return {
+        reprise: () => !derniere ? [] : derniere.type !== "coffre" || !jeu || jeu.n !== derniere.n ? [derniere]
+          : [{ ...derniere, pas: jeu.pas, terme: jeu.terme }, { type: "coffre-pas", k: etape, n: jeu.n, pas: jeu.pas, terme: jeu.terme, a: HORLOGE.heure() }],
         demarrer(_, debut) {
           surveiller(debut);
           if (!hote) return;
@@ -260,6 +262,7 @@
           }
           if (!montrer[m.type] || m.k <= vu) return;
           vu = m.k;
+          derniere = m;
           surveiller(m.terme);
           HORLOGE.a(m.a, () => montrer[m.type](m));
         }

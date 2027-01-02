@@ -225,6 +225,12 @@
             tombes = {};
             doigt = null;
             pret = true;
+            const retard = HORLOGE.heure() - m.debut;
+            if (retard > 1500) {               // revenu en cours de manche : la bille n'était plus tenue
+              tombes[s.moi] = Math.round(Math.min(MAX, retard));
+              montrerRestants();
+              return void s.repondre({ type: "chute", n: m.n, ms: tombes[s.moi] });
+            }
             if (autorise) ecouter(true);
             afficherPlateau(m);
             placer({ x: 0, y: 0 }, 0, [0, 0]);
@@ -240,6 +246,7 @@
           arret(m) { quitter(); ecouter(false); s.sortie("Partie arrêtée", m.texte || "Plus personne ne joue."); },
           fin(m) { quitter(); ecouter(false); s.fin(...s.parPoints(m.scores)); }
         },
+        etat: id => Object.entries(tombes).filter(([x]) => x !== id).map(([x, ms]) => ({ type: "chute", id: x, ms })),
         autres(m) {
           if (m.type === "capteur") {
             if (!s.hote || !prets) return;

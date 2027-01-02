@@ -23,7 +23,7 @@ window.HORLOGE = (() => {
   // renvoie true si le message concernait l'horloge
   function recevoir(m) {
     if (m.type === "ping") {
-      if (hote) envoyer({ type: "pong", a: m.de, t: m.t, h: locale() });
+      if (hote) envoyer({ type: "pong", a: m.de, t: m.t, h: heure() });
       return true;
     }
     if (m.type !== "pong") return false;
@@ -37,6 +37,12 @@ window.HORLOGE = (() => {
   }
   // départ reçu avant toute mesure : approximation avec l'heure d'envoi
   function secours(h) { if (!hote && !mesures.length) decalage = h - locale(); }
+  // l'hôte a rechargé sa page : son heure continue, au lieu de repartir de zéro
+  const origine = () => performance.timeOrigin - decalage;
+  function reprendre(o) { decalage = performance.timeOrigin - o; }
+  // instant (performance.now) où une cible prévue à l'heure h devait surgir. Un téléphone revenu en cours de manche
+  // l'affiche en retard : compter depuis l'affichage lui donnerait un temps trop beau.
+  function surgie(h) { const t = locale(), retard = heure() - h; return retard > 1000 ? t - retard : t; }
   // exécute f à une heure commune
   const a = (h, f) => setTimeout(f, Math.max(0, h - heure()));
 
@@ -44,5 +50,5 @@ window.HORLOGE = (() => {
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden && envoyer && !hote) { mesures = []; salve(); }
   });
-  return { heure, demarrer, recevoir, secours, a };
+  return { heure, demarrer, recevoir, secours, a, origine, reprendre, surgie };
 })();
