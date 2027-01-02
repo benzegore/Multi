@@ -583,14 +583,14 @@ h2{font-size:40px;line-height:1}#info{background:#ffd60a;border:3px solid #111;w
 .avis{font-size:15px;line-height:1.3}
 
 /* Le dernier en jeu : deux zones noires par téléphone, éclairs en gros pixels */
-#jeu.plein>#plateau.dernier{display:grid;grid-template:repeat(2,minmax(0,1fr))/minmax(0,1fr);gap:6px;padding:0;align-items:stretch;justify-content:stretch;background:#000}
-.dernier .zone{position:relative;min-width:0;min-height:0;overflow:hidden;display:grid;place-items:center;cursor:pointer;background:#07071a radial-gradient(#1c1c52 22%,#0000 24%) 0 0/15px 15px}
-.dernier .zone>*{grid-area:1/1}
+#jeu.plein>#plateau:is(.dernier,.bombetable){display:grid;grid-template:repeat(2,minmax(0,1fr))/minmax(0,1fr);gap:6px;padding:0;align-items:stretch;justify-content:stretch;background:#000}
+:is(.dernier,.bombetable) .zone{position:relative;min-width:0;min-height:0;overflow:hidden;display:grid;place-items:center;cursor:pointer;background:#07071a radial-gradient(#1c1c52 22%,#0000 24%) 0 0/15px 15px}
+:is(.dernier,.bombetable) .zone>*{grid-area:1/1}
 .dernier canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none}
-.dernier .zone.on:not(.prise){background:repeating-conic-gradient(from 0deg,var(--c) 0 9deg,color-mix(in srgb,var(--c) 62%,#fff) 9deg 18deg)}
+:is(.dernier,.bombetable) .zone.on:not(.prise){background:repeating-conic-gradient(from 0deg,var(--c) 0 9deg,color-mix(in srgb,var(--c) 62%,#fff) 9deg 18deg)}
 .dernier .zone.on:not(.prise) canvas{display:none}
 .dernier .cible{position:relative;width:86%;height:86%;display:grid;place-items:center;pointer-events:none;animation-duration:.12s}
-.dernier .contour{box-shadow:inset 0 0 0 4px #111,inset 0 0 0 12px var(--c),inset 0 0 40px 18px var(--c)}
+:is(.dernier,.bombetable) .contour{box-shadow:inset 0 0 0 4px #111,inset 0 0 0 12px var(--c),inset 0 0 40px 18px var(--c)}
 #plateau:is(.dehors,.finale){background:#07071a radial-gradient(#1c1c52 22%,#0000 24%) 0 0/15px 15px;color:#fff;padding-block:max(44px,env(safe-area-inset-top)) max(44px,env(safe-area-inset-bottom))}
 #plateau:is(.dehors,.finale)::before,#plateau:is(.dehors,.finale)::after{content:"";position:absolute;left:0;right:0;height:22px;background:repeating-linear-gradient(90deg,var(--c,#f4ff3a) 0 15px,#fff 15px 22px)}
 #plateau:is(.dehors,.finale)::before{top:max(10px,env(safe-area-inset-top))}#plateau:is(.dehors,.finale)::after{bottom:max(10px,env(safe-area-inset-bottom))}
@@ -598,14 +598,13 @@ h2{font-size:40px;line-height:1}#info{background:#ffd60a;border:3px solid #111;w
 .dehors .croix{width:min(40vmin,24dvh);fill:var(--c);animation:boumin .22s cubic-bezier(.3,1.9,.5,1)}.dehors .croix svg{display:block;width:100%}
 .dehors .tetes svg:only-child{width:min(44vmin,24dvh)}
 #plateau.dehors h2{background:var(--c);color:var(--encre);border:5px solid #fff;padding:4px 18px;transform:rotate(-2deg)}
-@media(orientation:landscape) and (max-height:600px){#jeu.plein>#plateau.dernier{grid-template:minmax(0,1fr)/repeat(2,minmax(0,1fr))}
+@media(orientation:landscape) and (max-height:600px){#jeu.plein>#plateau:is(.dernier,.bombetable){grid-template:minmax(0,1fr)/repeat(2,minmax(0,1fr))}
 #plateau.dehors{gap:4px}#plateau.dehors .croix{position:absolute;left:5%;width:24vmin}#plateau:is(.dehors,.finale) h2{font-size:38px}}
 
-/* La Bombe sur table : écrans noirs, la bombe porte l'animal d'un joueur ; seul l'animal clignote, pas le fond */
-#jeu.plein>#plateau.bombetable{display:block;padding:14px;background:#07071a radial-gradient(#1c1c52 22%,#0000 24%) 0 0/15px 15px}
-#jeu.plein>#plateau.bombetable.la{background:repeating-conic-gradient(from 0deg,var(--c) 0 9deg,color-mix(in srgb,var(--c) 62%,#fff) 9deg 18deg)}
-.machine{position:absolute;width:min(76vmin,52dvh,460px);padding:0;border:0;background:none;touch-action:none;cursor:pointer;animation:boumin .2s cubic-bezier(.3,1.9,.5,1)}
+/* La Bombe sur table : deux zones noires par téléphone ; la bombe porte l'animal d'un joueur, seul l'animal clignote, pas le fond */
+.machine{position:relative;width:min(74vmin,35dvh,460px);pointer-events:none;animation:boumin .2s cubic-bezier(.3,1.9,.5,1)}
 .machine>svg{display:block;width:100%;overflow:visible}
-.machine>span{position:absolute;left:20%;top:38.5%;width:56%;pointer-events:none}.machine>span svg{display:block;width:100%}
+.machine>span{position:absolute;left:20%;top:38.5%;width:56%}.machine>span svg{display:block;width:100%}
 .machine>span.eteint{opacity:.08}
-.machine.partie{transform:scale(0) rotate(90deg);transition:transform .25s;pointer-events:none}
+.machine.partie{transform:scale(0) rotate(90deg);transition:transform .25s}
+@media(orientation:landscape) and (max-height:600px){.machine{width:min(66dvh,38vw)}}

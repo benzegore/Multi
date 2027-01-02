@@ -1,5 +1,5 @@
-// La Bombe sur table : téléphones posés et partagés. Une bombe surgit sur un téléphone au hasard, avec l'animal d'un joueur ;
-// il doit la toucher pour qu'elle reparte, sur un téléphone au hasard, avec l'animal d'un autre. Elle explose : son joueur est éliminé.
+// La Bombe sur table : téléphones posés et partagés, deux zones par téléphone. Une bombe surgit dans une zone au hasard, avec l'animal
+// d'un joueur ; il doit la toucher pour qu'elle reparte, dans une autre zone au hasard, avec l'animal d'un autre. Elle explose : son joueur est éliminé.
 // L'heure de l'explosion est tirée au départ et voyage avec la bombe. Chaque passage porte un numéro : un message en retard ou
 // en double est ignoré. Seul le téléphone qui montre la bombe sait si elle a été touchée à temps : c'est lui qui annonce la suite.
 (() => {
@@ -48,10 +48,13 @@
     rythme, arriver,
     creer(api) {
       const s = SOCLE(api), ecrans = GAMES.dernier.ecrans(s);
-      // bombe : { b, n, qui, tel, a, fin, rab, compte } ; b = manche, n = passage, compte = renvois de chaque joueur
+      // bombe : { b, n, qui, tel, zone, a, fin, rab, compte } ; b = manche, n = passage, zone = 0 ou 1, compte = renvois de chaque joueur
       let bombe = null, finie = 0, vivants = [...s.ids], image;      // finie : dernière manche close, ses messages en retard sont ignorés
       const caches = new Set();      // téléphones en veille ou passés sur une autre application
       const allumes = () => { const la = s.presents(), vus = la.filter(id => !caches.has(id)); return vus.length ? vus : la; };
+      // une zone au hasard parmi toutes celles de la table, sauf celle que le joueur vient de toucher
+      const tirer = b => s.auHasard(allumes().flatMap(tel => [{ tel, zone: 0 }, { tel, zone: 1 }]).filter(z => z.tel !== b?.tel || z.zone !== b.zone));
+      const vider = () => s.afficher("bombetable", '<div class="zone"></div><div class="zone"></div>');
 
       // ---- bombe, suivie par tous les téléphones ----
       function suivre(b) {
@@ -61,13 +64,13 @@
       }
       function montrer(b) {
         Object.assign(b, arriver(b, HORLOGE.heure()));      // reçue en retard : son temps commence quand elle s'affiche
-        s.afficher("bombetable la", `<button class="machine" aria-label="Bombe">${ENGIN}<span>${s.badge(b.qui)}</span></button>`);
-        s.zone.style.setProperty("--c", s.teinte(b.qui));
-        const machine = s.zone.firstChild, animal = machine.querySelector("span");
-        // place au hasard, sans sortir de l'écran
-        for (const [cote, t] of [["left", 4 + Math.random() * 82], ["top", 4 + Math.random() * 92]]) machine.style[cote] = t + "%";
-        machine.style.translate = `-${machine.style.left} -${machine.style.top}`;
-        machine.onpointerdown = e => { e.preventDefault(); passer(b); };
+        if (!s.zone.classList.contains("bombetable")) vider();
+        const zone = s.zone.children[b.zone];
+        zone.className = "zone on";
+        zone.style.setProperty("--c", s.teinte(b.qui));
+        zone.innerHTML = `<div class="machine">${ENGIN}<span>${s.badge(b.qui)}</span></div>`;
+        const machine = zone.firstChild, animal = machine.querySelector("span");
+        zone.onpointerdown = e => { e.preventDefault(); passer(b, zone); };
         SONS.surgir();
         navigator.vibrate?.(60);
         let phase = 0, avant = performance.now(), allume = true;
@@ -94,14 +97,15 @@
           s.repondre({ ...b, type: "boum" }, [250, 800, 2000]);
         });
       }
-      function passer(b) {
+      function passer(b, zone) {
         const h = HORLOGE.heure();
         if (bombe !== b || b.sautee || h < b.a + CALME || h >= b.fin) return;
-        const suivante = { type: "passe", ...arriver({ b: b.b, n: b.n + 1, qui: s.auHasard(vivants.filter(id => id !== b.qui)), tel: s.auHasard(allumes()),
+        const suivante = { type: "passe", ...arriver({ b: b.b, n: b.n + 1, qui: s.auHasard(vivants.filter(id => id !== b.qui)), ...tirer(b),
           fin: b.fin, rab: b.rab, compte: { ...b.compte, [b.qui]: (b.compte[b.qui] || 0) + 1 } }, h + VOL) };
-        DESSINS.scintiller(s.zone, s.couleur(b.qui));
-        s.zone.firstChild.classList.add("partie");
-        s.apres(VOL - 60, () => { if (bombe?.tel !== s.moi || bombe.n === suivante.n) s.afficher("bombetable", ""); });
+        DESSINS.scintiller(zone, s.couleur(b.qui));
+        zone.onpointerdown = null;
+        zone.firstChild.classList.add("partie");
+        s.apres(VOL - 60, () => { zone.className = "zone"; zone.querySelector(".machine")?.remove(); });
         navigator.vibrate?.(40);
         SONS.jouer(660);
         api.diffuser(suivante);
@@ -117,7 +121,7 @@
         if (vivants.length === 1) return terminer();
         manche++;
         const noir = entre(NOIR), duree = entre(DUREE);
-        s.dire({ type: "bombe", b: manche, vivants, qui: s.auHasard(vivants), tel: s.auHasard(allumes()), noir, duree }, noir + duree + 15000);
+        s.dire({ type: "bombe", b: manche, vivants, qui: s.auHasard(vivants), ...tirer(), noir, duree }, noir + duree + 15000);
         surveiller();
       }
       // téléphone éteint, parti ou muet alors qu'il montre la bombe : personne ne pouvait la toucher, on rejoue
@@ -165,9 +169,9 @@
         etapes: {
           bombe(m) {
             vivants = m.vivants;
-            s.afficher("bombetable", "");
+            vider();
             // un passage a pu arriver avant cette annonce
-            if (!bombe || bombe.b < m.b) suivre({ b: m.b, n: 0, qui: m.qui, tel: m.tel, a: m.a + m.noir, fin: m.a + m.noir + m.duree, rab: 0, compte: {} });
+            if (!bombe || bombe.b < m.b) suivre({ b: m.b, n: 0, qui: m.qui, tel: m.tel, zone: m.zone, a: m.a + m.noir, fin: m.a + m.noir + m.duree, rab: 0, compte: {} });
             else suivre(bombe);
           },
           sortie(m) { bombe = null; finie = m.b; ecrans.sortie(m); },
@@ -175,15 +179,15 @@
           reprise(m) { bombe = null; finie = m.b; ecrans.reprise(m); },
           fin(m) { s.fin(s.gagnant(m.lignes[0].id), m.lignes.map(l => ({ ...l, pts: l.renvois, unite: l.renvois > 1 ? "renvois" : "renvoi" }))); }
         },
-        etat: id => [bombe && bombe.n && { type: "passe", b: bombe.b, n: bombe.n, qui: bombe.qui, tel: bombe.tel, a: bombe.a, fin: bombe.fin, rab: bombe.rab, compte: bombe.compte },
+        etat: id => [bombe && bombe.n && { type: "passe", b: bombe.b, n: bombe.n, qui: bombe.qui, tel: bombe.tel, zone: bombe.zone, a: bombe.a, fin: bombe.fin, rab: bombe.rab, compte: bombe.compte },
           ...[...caches].filter(x => x !== id).map(x => ({ type: "ecran", id: x, cache: true }))].filter(Boolean),
         autres(m) {
           if (m.type === "ecran") return void (m.cache ? caches.add(m.id) : caches.delete(m.id));
           if (m.type !== "passe" && m.type !== "boum") return;
-          const { b, n, qui, tel, a, fin, rab, compte } = m, connue = bombe?.b === b && bombe.n >= n;
+          const { b, n, qui, tel, zone, a, fin, rab, compte } = m, connue = bombe?.b === b && bombe.n >= n;
           if (b <= finie || s.hote && b !== manche || bombe && b < bombe.b) return;
-          if (m.type === "passe") { if (bombe?.b === b && !connue) suivre({ b, n, qui, tel, a, fin, rab, compte }); }
-          else if (s.hote && bombe && n >= bombe.n) { bombe = { b, n, qui, tel, a, fin, rab, compte }; exploser(m); }
+          if (m.type === "passe") { if (bombe?.b === b && !connue) suivre({ b, n, qui, tel, zone, a, fin, rab, compte }); }
+          else if (s.hote && bombe && n >= bombe.n) { bombe = { b, n, qui, tel, zone, a, fin, rab, compte }; exploser(m); }
         }
       });
     }
