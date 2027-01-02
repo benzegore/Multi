@@ -77,7 +77,7 @@ puis l'ajouter dans `index.html` avant `app.js` et dans la liste `FICHIERS` de `
 Les sons sont calculés par le code, aucun enregistrement n'est utilisé.
 
 ## Son d'apparition
-Quand une cible surgit et qu'il faut la toucher, appeler `SONS.surgir()` juste après l'avoir affichée (Rush, Duel, Réflexe, L'Intrus, La Taupe, Le dernier en jeu).
+Quand une cible surgit et qu'il faut la toucher, appeler `SONS.surgir()` juste après l'avoir affichée (Rush, Duel, Réflexe, L'Intrus, La Taupe, Le dernier en jeu, La Bombe sur table).
 
 ## Images de La Taupe
 `taupe-*.webp` sont calculées à l'avance avec Blender à partir de modèles 3D créés pour ce jeu.
@@ -94,3 +94,7 @@ Les mots sont dans `MOTS` (`dessin.js`, une famille par ligne), les questions da
 ## Le dernier en jeu
 Réglages en haut de `dernier.js` : rythme et nombre des clignotements, temps pour trouver son animal. Garder moins de
 3 clignotements par seconde : au-delà, ils peuvent déclencher une crise chez une personne photosensible.
+
+## La Bombe sur table
+Réglages en haut de `bombetable.js` : durée de la bombe, vitesse du clignotement (rester sous 3 par seconde, même raison).
+Les écrans « éliminé » et « Finale ! » viennent de `dernier.js`, qui doit être chargé avant.

@@ -600,3 +600,12 @@ h2{font-size:40px;line-height:1}#info{background:#ffd60a;border:3px solid #111;w
 #plateau.dehors h2{background:var(--c);color:var(--encre);border:5px solid #fff;padding:4px 18px;transform:rotate(-2deg)}
 @media(orientation:landscape) and (max-height:600px){#jeu.plein>#plateau.dernier{grid-template:minmax(0,1fr)/repeat(2,minmax(0,1fr))}
 #plateau.dehors{gap:4px}#plateau.dehors .croix{position:absolute;left:5%;width:24vmin}#plateau:is(.dehors,.finale) h2{font-size:38px}}
+
+/* La Bombe sur table : écrans noirs, la bombe porte l'animal d'un joueur ; seul l'animal clignote, pas le fond */
+#jeu.plein>#plateau.bombetable{display:block;padding:14px;background:#07071a radial-gradient(#1c1c52 22%,#0000 24%) 0 0/15px 15px}
+#jeu.plein>#plateau.bombetable.la{background:repeating-conic-gradient(from 0deg,var(--c) 0 9deg,color-mix(in srgb,var(--c) 62%,#fff) 9deg 18deg)}
+.machine{position:absolute;width:min(76vmin,52dvh,460px);padding:0;border:0;background:none;touch-action:none;cursor:pointer;animation:boumin .2s cubic-bezier(.3,1.9,.5,1)}
+.machine>svg{display:block;width:100%;overflow:visible}
+.machine>span{position:absolute;left:20%;top:38.5%;width:56%;pointer-events:none}.machine>span svg{display:block;width:100%}
+.machine>span.eteint{opacity:.08}
+.machine.partie{transform:scale(0) rotate(90deg);transition:transform .25s;pointer-events:none}

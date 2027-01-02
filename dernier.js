@@ -63,9 +63,28 @@
         ["Fin", "Le dernier en jeu gagne."]]
     },
     placer, eliminer,
-    creer(api) {
-      const s = SOCLE(api);
+    // écrans « éliminé », « Finale ! » et « On rejoue ! », communs avec La Bombe sur table
+    ecrans(s) {
       const fondTexte = id => { const { fond, encre } = DESSINS.page(s.couleur(id)); return `--c:${fond};--encre:${encre}`; };
+      return {
+        sortie(m) {
+          const un = m.sortis.length === 1;
+          s.afficher("dehors", `<div class="croix">${croix()}</div>` +
+            `<div class="tetes">${m.sortis.map(s.badge).join("")}</div>` +
+            m.sortis.slice(0, un ? 1 : 0).map(id => `<h2 style="${fondTexte(id)}">${s.nom(id)}</h2>`).join("") +
+            `<h3>${un ? "est éliminé !" : m.sortis.length + " éliminés !"}</h3>`);
+          s.zone.style.setProperty("--c", un ? s.teinte(m.sortis[0]) : "#e3202b");
+          SONS.jouer(220, 165);
+        },
+        finale(m) {
+          s.afficher("finale", `<h2>Finale !</h2><div class="tetes">${m.vivants.map(s.badge).join("")}</div><h3>${m.vivants.map(s.nom).join(" contre ")}</h3>`);
+          SONS.jouer(523, 659, 784);
+        },
+        reprise(m) { s.afficher("info", `<h2>On rejoue !</h2><p>${m.texte}</p>`); }
+      };
+    },
+    creer(api) {
+      const s = SOCLE(api), ecrans = GAMES.dernier.ecrans(s);
 
       // ---- arbitrage, chez l'hôte ----
       let vivants = [...s.ids], tuiles = [], temps = null, manche = 0, vides = 0, limite, bientot;
@@ -155,20 +174,7 @@
               if (miennes.length) SONS.surgir();
             }));
           },
-          sortie(m) {
-            const un = m.sortis.length === 1;
-            s.afficher("dehors", `<div class="croix">${croix()}</div>` +
-              `<div class="tetes">${m.sortis.map(s.badge).join("")}</div>` +
-              m.sortis.slice(0, un ? 1 : 0).map(id => `<h2 style="${fondTexte(id)}">${s.nom(id)}</h2>`).join("") +
-              `<h3>${un ? "est éliminé !" : m.sortis.length + " éliminés !"}</h3>`);
-            s.zone.style.setProperty("--c", un ? s.teinte(m.sortis[0]) : "#e3202b");
-            SONS.jouer(220, 165);
-          },
-          finale(m) {
-            s.afficher("finale", `<h2>Finale !</h2><div class="tetes">${m.vivants.map(s.badge).join("")}</div><h3>${m.vivants.map(s.nom).join(" contre ")}</h3>`);
-            SONS.jouer(523, 659, 784);
-          },
-          reprise(m) { s.afficher("info", `<h2>On rejoue !</h2><p>${m.texte}</p>`); },
+          ...ecrans,
           fin(m) { s.fin(s.gagnant(m.lignes[0].id), m.lignes.map(l => l.ms == null ? { ...l, pts: "–" } : { ...l, pts: s.virgule(l.ms), unite: "s" })); }
         },
         autres(m) {
