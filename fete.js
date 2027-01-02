@@ -1,7 +1,6 @@
 // Fête du gagnant, seulement sur SON téléphone (demande de BEN) : un canon à confettis surgit et tire, puis une foule applaudit. Lancée par app.js à l'affichage de la page
 // de fin, et par les tournois dès la page « … gagne la finale ! ». Une seule explosion par partie.
-// Plusieurs vainqueurs (ex æquo, équipe) : chacun de leurs téléphones fait la fête. Victoire de tous, ou d'une équipe sans
-// téléphone à elle (La Taupe) : tous les téléphones.
+// Plusieurs vainqueurs (ex æquo, équipe) : chacun de leurs téléphones fait la fête. Victoire de tous (Le Coffre-fort) : tous les téléphones.
 // Tous les sons sont calculés ici, sans enregistrement : rien à créditer. Chaque téléphone tire au sort ses applaudisseurs.
 window.FETE = (() => {
   const ATTENTE = 420;                 // le canon arrive, puis tire (ms)

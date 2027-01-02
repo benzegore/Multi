@@ -134,7 +134,7 @@ h2{font-size:40px;line-height:1}#info{background:#ffd60a;border:3px solid #111;w
 #reflexe.faute{background:#e3202b;color:#fff}
 #reflexe .gros{font:400 110px/1 Bangers,Impact,sans-serif}
 #reflexe .btn{max-width:22rem}
-#reflexe.bilan{gap:12px;overflow-y:auto;justify-content:safe center;background:#ffd60a}
+#reflexe.bilan{gap:12px;overflow-y:auto;justify-content:safe center}
 #reflexe.bilan h2{font-size:38px}
 #reflexe ol{width:100%;max-width:30rem;display:grid;gap:7px}
 #reflexe li{display:grid;grid-template-columns:46px minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:4px 10px;background:#fff;border:4px solid #111;border-left:14px solid var(--c);text-align:left;font-size:17px;line-height:1.15}
@@ -221,7 +221,7 @@ h2{font-size:40px;line-height:1}#info{background:#ffd60a;border:3px solid #111;w
 #plateau h2{font-size:clamp(38px,12vmin,76px);overflow-wrap:anywhere;max-width:100%}
 #plateau h3{margin:0;font:400 clamp(30px,8vmin,50px)/1.05 Bangers,Impact,sans-serif;letter-spacing:.02em;overflow-wrap:anywhere}
 #plateau .btn{max-width:24rem;flex:none}
-#plateau.liste,#plateau.choix{gap:10px;padding:12px;overflow-y:auto;background:#ffd60a}
+#plateau.liste,#plateau.choix{gap:10px;padding:12px;overflow-y:auto}
 #plateau.liste h2,#plateau.choix h2{font-size:36px}
 .porteur svg{width:min(54vmin,260px)}
 #plateau .barre{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;max-width:30rem;font-size:19px}
@@ -394,7 +394,7 @@ h2{font-size:40px;line-height:1}#info{background:#ffd60a;border:3px solid #111;w
 /* Qui de nous ? */
 #plateau.question{background:#ff9ecb radial-gradient(#fff5 26%,#0000 28%) 0 0/14px 14px}
 #plateau.question h3{background:#fff;border:5px solid #111;box-shadow:6px 6px 0 #111;padding:10px 14px;margin-bottom:8px;max-width:30rem;font-size:clamp(25px,7vmin,38px)}
-#plateau.question>p{background:#fff;border:3px solid #111;padding:2px 12px;font-size:18px}
+#plateau.question>p{color:#111!important;background:#fff;border:3px solid #111;padding:2px 12px;font-size:18px}
 
 /* Le Plus Petit */
 .nombres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%;max-width:26rem;flex:0 1 auto}
@@ -558,8 +558,10 @@ h2{font-size:40px;line-height:1}#info{background:#ffd60a;border:3px solid #111;w
 .ma-couleur .identite{background:#fff}
 .ma-couleur #monsymbole{box-shadow:6px 6px 0 #111}
 .ma-couleur #compte{background:repeating-conic-gradient(var(--moi) 0 10deg,color-mix(in srgb,var(--moi) 72%,var(--encre)) 10deg 20deg)}
-.ma-couleur :is(#plateau.info,#plateau.versus,#reflexe.info){background:var(--moi) radial-gradient(color-mix(in srgb,var(--encre) 16%,var(--moi)) 26%,#0000 28%) 0 0/14px 14px}
-.ma-couleur :is(#plateau.info,#plateau.versus,#reflexe.info)>:is(h2,h3,p):not(.mot),.ma-couleur #plateau.versus .affrontement b{color:var(--encre)}
+.ma-couleur :is(#plateau:is(.info,.versus,.liste,.choix),#reflexe:is(.info,.bilan)){background:var(--moi) radial-gradient(color-mix(in srgb,var(--encre) 16%,var(--moi)) 26%,#0000 28%) 0 0/14px 14px}
+.ma-couleur :is(#plateau.info,#plateau.versus,#reflexe.info)>:is(h2,h3,p):not(.mot),
+/* écrans de manche (résultats, votes) : les textes posés à même le fond ; ceux qui ont leur étiquette blanche ou rouge gardent leur encre */
+.ma-couleur :is(#plateau:is(.liste,.choix),#reflexe.bilan)>:is(h2,p:not(.enjeu)),.ma-couleur #plateau:is(.liste,.choix)>:is(.barre,.solution),.ma-couleur #plateau.versus .affrontement b{color:var(--encre)}
 /* Pas deux fois ! : scores cachés, visibles doigt posé sur le bouton */
 #plateau.doublon .barre{min-height:46px}
 .voir-scores{position:absolute;z-index:3;left:50%;top:16px;transform:translateX(-44%);height:46px;padding:0 12px;font-size:17px;white-space:nowrap;touch-action:none;-webkit-touch-callout:none}
@@ -609,21 +611,6 @@ h2{font-size:40px;line-height:1}#info{background:#ffd60a;border:3px solid #111;w
 .machine.partie{transform:scale(0) rotate(90deg);transition:transform .25s}
 @media(orientation:landscape) and (max-height:600px){.machine{width:min(66dvh,38vw)}}
 
-/* Les Chaises musicales : deux zones par téléphone, la ronde des animaux pendant la musique */
-#jeu.plein>#plateau.chaises{display:grid;grid-template:repeat(2,minmax(0,1fr))/minmax(0,1fr);gap:6px;padding:0;align-items:stretch;justify-content:stretch;background:#000}
-.chaises .zone{position:relative;min-width:0;min-height:0;overflow:hidden;display:grid;place-items:center;background:#3b1452 radial-gradient(#5b2580 24%,#0000 26%) 0 0/18px 18px}
-.chaises .zone.on{cursor:pointer;background:repeating-conic-gradient(#ffd60a 0 9deg,#ffe874 9deg 18deg)}
-.chaises .zone.prise{background:#00803f}
-.chaises .contour{box-shadow:inset 0 0 0 4px #111,inset 0 0 0 12px var(--c),inset 0 0 40px 18px var(--c)}
-.chaise{width:min(62vmin,31dvh,360px);pointer-events:none;animation:boumin .18s cubic-bezier(.3,1.9,.5,1)}.chaise svg{width:100%}
-.chaise .coche{display:none}.prise .chaise .coche{display:block}
-.ronde{position:absolute;inset:0;margin:auto;width:min(92vmin,540px);height:min(92vmin,540px);display:grid;place-items:center;pointer-events:none;animation:ronde 9s linear infinite}
-.ronde i{grid-area:1/1;--a:calc(var(--i)*360deg/var(--n));--t:min(22vmin,calc(210vmin/var(--n)));transform:rotate(var(--a)) translateY(calc(-46vmin + var(--t)/2)) rotate(calc(0deg - var(--a)))}
-.ronde b{display:block;width:var(--t);animation:ronde 9s linear infinite reverse}.ronde b svg{width:100%;animation:sautille .38s infinite alternate ease-out}
-.ronde em{grid-area:1/1;font:400 34vmin/1 Bangers,Impact,sans-serif;color:#ffd60a;animation:ronde 9s linear infinite reverse}
-@keyframes ronde{to{transform:rotate(360deg)}}@keyframes sautille{to{transform:translateY(-14%) rotate(6deg)}}
-#plateau.choix .cases.dense svg{width:min(54px,9dvh)}
-
 /* Doigts mêlés : des places rondes, loin des bords */
 #plateau.doigts{padding:0;background:#07071a radial-gradient(#1c1c52 22%,#0000 24%) 0 0/15px 15px;-webkit-touch-callout:none}
 .sablier{position:absolute;top:max(0px,env(safe-area-inset-top));left:0;right:0;height:10px;background:#333}.sablier i{display:block;height:100%;background:#f4ff3a;transform-origin:left}
@@ -670,7 +657,21 @@ h2{font-size:40px;line-height:1}#info{background:#ffd60a;border:3px solid #111;w
 .morceaux .barre p{grid-area:2/1;font-size:16px;line-height:1.15;text-align:left}.morceaux .barre .chiffre{grid-area:1/2/3/3;font-size:46px}
 .epelle{display:flex;gap:4px}.epelle i{flex:0 1 34px;height:38px;background:#fff;border:3px solid #111;font:400 28px/32px Bangers,Impact,sans-serif}.epelle .ok{background:#00a050;color:#fff}.epelle .indice{background:#cfcfcf;color:#555}
 @media(orientation:landscape) and (max-height:600px){
-#jeu.plein>#plateau.chaises{grid-template:minmax(0,1fr)/repeat(2,minmax(0,1fr))}.chaise{width:min(56dvh,36vw)}
 .prise-doigt{--t:min(25vmin,27dvh)}
 #plateau.bonneteau{flex-direction:row}.scene,.deux .scene{--g:min(60dvh,34vw)}.mise .feutre{flex-direction:row}.mise .scene,.mise.deux .scene{--g:min(34dvh,17vw)}
 #plateau.a-vous{gap:6px}#plateau.a-vous h2{font-size:38px}.a-vous .score{font-size:36px}.a-vous .score svg{width:40px}}
+
+/* Animaux des membres d'une équipe, sur les résultats ; tailles fixées des deux côtés, sinon l'iPhone agrandit les dessins */
+.membres{display:grid;grid-template-columns:repeat(var(--m),auto);justify-content:center;gap:3px;--t:min(56px,calc(69vw/var(--m)),7dvh);max-width:100%}
+.membres i{display:block;width:var(--t);height:var(--t)}.membres svg{display:block;width:var(--t);height:var(--t)}
+.membres .moi{position:relative;z-index:1}.membres .moi svg{animation:scintille 1.1s ease-in-out infinite;transform-origin:center;overflow:visible}
+#classement .equipe{flex-wrap:wrap;gap:6px 14px}#classement .equipe>.membres{flex:0 0 100%}
+.petite{--t:min(36px,calc(56vw/var(--m)),5dvh)}
+@media(max-height:700px){#classement .equipe{min-height:0}#classement .equipe .perso{width:min(96px,15dvh)}}
+@media(orientation:landscape) and (max-height:600px){#fin:has(.equipe){max-width:min(46rem,100%)}.membres{--t:min(30px,calc(34vw/var(--m)))}.petite{--t:26px}#fin:has(.equipe){gap:8px;padding-block:8px}#fin:has(.equipe) h2{font-size:32px}#fin:has(.equipe) .btn{min-height:42px;padding:4px 18px;font-size:22px}
+#classement:has(.equipe){grid-template-columns:repeat(2,minmax(0,1fr))}#classement li.equipe.equipe:nth-child(n){grid-column:auto!important}#classement .equipe .perso{width:64px}#classement .equipe .pts{font-size:42px}}
+/* écrans courts (Safari avec ses barres) : tout tient sans faire défiler */
+@media(max-height:760px) and (orientation:portrait){#fin:has(.equipe){gap:12px;padding-block:12px}#fin:has(.equipe) h2{font-size:38px}#classement:has(.equipe){gap:8px}
+#classement .equipe{padding:6px;min-height:0}#classement .equipe .perso{width:min(76px,12dvh)}#classement .equipe .pts{font-size:min(58px,8.6dvh);line-height:1}#classement .equipe .pts small{font-size:16px}#classement .equipe .nom{font-size:18px;line-height:1.25}#classement .equipe .detail{font-size:13px;line-height:1.15}#fin:has(.equipe) .btn{min-height:48px;padding:6px 18px;font-size:23px}}
+@media(max-height:600px) and (orientation:portrait){#fin:has(.equipe) h2{font-size:28px;-webkit-text-stroke-width:7px}#classement .equipe .perso{width:54px}.r1 .pts small{margin-top:-2px}[data-mode=taupe] #annonce .portrait{width:min(50vmin,27dvh)}[data-mode=taupe] #annonce{gap:6px;padding:10px}[data-mode=taupe] #annonce .dans{font-size:48px}}
+@media(orientation:landscape) and (max-height:600px){#fin:has(.equipe) h2{font-size:28px;line-height:1.1}#classement .equipe{padding:4px;gap:4px 10px}#classement .equipe .pts{font-size:36px;line-height:1}#classement .equipe .nom{font-size:16px;line-height:1.2}#classement .equipe .detail{font-size:12px;line-height:1.1}[data-mode=taupe] #annonce .portrait{width:min(30vmin,27dvh)}}

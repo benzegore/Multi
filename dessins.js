@@ -89,6 +89,8 @@ window.DESSINS = {
   nomHtml: j => DESSINS.nom(j).replace(/[&<>"']/g, x => `&#${x.charCodeAt(0)};`),
   badge: tuile,
   cible: tuile,
+  // animaux d'une équipe : liste de joueurs ; moi : identifiant du joueur de ce téléphone, dont l'animal scintille
+  membres: (liste, moi, classe = "") => `<span class="membres ${classe}" style="--m:${Math.max(1, Math.min(8, liste.length))}">${liste.map(j => `<i${j.id === moi ? ' class="moi"' : ""}>${tuile(j.c)}</i>`).join("")}</span>`,
   badgeEquipe: i => `<svg viewBox="0 0 100 100"><polygon points="${eclat(11, 48, 35, 50, 50)}" fill="${COULEURS[i]}" stroke="#111" stroke-width="4" stroke-linejoin="round"/>${symbole(i, 50, 50, 46, "#111")}</svg>`,
   cibleEquipe: i => `<svg viewBox="0 0 100 100"><polygon points="${eclat(12, 50, 36, 52, 53)}" fill="#111"/><polygon points="${eclat(12, 48, 35, 50, 50)}" fill="#fff" stroke="#111" stroke-width="2.5" stroke-linejoin="round"/>${symbole(i, 50, 50, 46, "#111", COULEURS[i])}</svg>`,
   // geste à faire, sur l'écran des règles : taper, marteler, maintenir, choisir, dessiner, pencher

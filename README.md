@@ -84,8 +84,12 @@ puis l'ajouter dans `index.html` avant `app.js` et dans la liste `FICHIERS` de `
 `s.fin(titre, lignes)`. Pas de fête si tout le monde est à égalité. Un jeu sans rangs dit s'il y a victoire : `ecran("fin", true)`.
 Les sons sont calculés par le code, aucun enregistrement n'est utilisé.
 
+## Jeux en équipes
+Sur une page de résultat, `DESSINS.membres(joueurs, moi)` affiche les animaux d'une équipe. Avec `s.fin`, donner `membres: [identifiants]` à chaque ligne d'équipe.
+Les équipes sont tirées au sort par le jeu (Territoire, La Taupe, Le Mot en morceaux).
+
 ## Son d'apparition
-Quand une cible surgit et qu'il faut la toucher, appeler `SONS.surgir()` juste après l'avoir affichée (Rush, Duel, Réflexe, L'Intrus, La Taupe, Le dernier en jeu, La Bombe sur table, Les Chaises musicales, Doigts mêlés, Le Mot en morceaux).
+Quand une cible surgit et qu'il faut la toucher, appeler `SONS.surgir()` juste après l'avoir affichée (Rush, Duel, Réflexe, L'Intrus, La Taupe, Le dernier en jeu, La Bombe sur table, Doigts mêlés, Le Mot en morceaux).
 
 ## Images de La Taupe
 `taupe-*.webp` sont calculées à l'avance avec Blender à partir de modèles 3D créés pour ce jeu.
@@ -107,10 +111,6 @@ Réglages en haut de `dernier.js` : rythme et nombre des clignotements, temps po
 Durée des bombes : en haut de `bombe.js`, commune aux deux jeux (`A_DEUX`, `A_HUIT`, `MAX`). Autres réglages en haut de `bombetable.js` : vitesse du clignotement (rester sous 3 par seconde, même raison).
 Les écrans « éliminé » et « Finale ! » viennent de `dernier.js`, qui doit être chargé avant.
 
-## Les Chaises musicales
-Réglages en haut de `chaises.js` : durée de la musique, nombre de chaises (`chaises`). L'air est composé au hasard à chaque manche,
-et joué seulement par le téléphone de l'hôte : son son doit être activé.
-
 ## Doigts mêlés
 Réglages en haut de `doigts.js`. Ne pas dépasser 4 places par téléphone (`PLACES`) : un iPhone suit 5 doigts, et annule tout au sixième.
 `ANNULE` est le temps laissé pour reposer ses doigts après une annulation, `REBOND` la tolérance d'un doigt relevé un instant.
@@ -121,3 +121,7 @@ Réglages en haut de `doigts.js`. Ne pas dépasser 4 places par téléphone (`PL
 ## Le Mot en morceaux
 Mots dans `MOTS` (`morceaux.js`), par thème, en majuscules sans accents, de 5 à 8 lettres. Ne pas ajouter un mot qui a une anagramme
 (CHIEN et NICHE) : le jeu refuserait l'autre mot, pourtant juste.
+
+## Écrans de manche
+
+Les écrans `#plateau.liste` (résultat d'une manche), `#plateau.choix` (votes) et `#reflexe.bilan` ont le fond à la couleur de l'animal du joueur et la trame de petits points (`style.css`, `.ma-couleur`). Un texte posé à même ce fond prend `--encre`, pas du noir. La page de fin reste jaune.

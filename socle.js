@@ -62,15 +62,15 @@ window.SOCLE = ({ hote, moi, joueurs, styles, diffuser, ecran, presents }) => {
       `<li style="--c:${s.teinte(l.id)}" class="${l.classe || ""}${l.id === moi ? " toi" : ""}">${s.badge(l.id)}` +
       `<span><b>${s.nom(l.id)}</b>${l.info ?? ""}</span><strong>${l.gain ?? ""}</strong>` +
       (l.total === undefined ? "" : `<em>Total <b>${l.total}</b></em>`) + "</li>").join("") + "</ol>",
-    // lignes déjà triées : { id, rang, pts, unite } ; ou { c, nom, toi, … } pour une équipe (toi : celle de ce téléphone)
+    // lignes déjà triées : { id, rang, pts, unite } ; ou { c, nom, toi, … } pour une équipe (toi : celle de ce téléphone, membres : ses joueurs)
     fin(titre, lignes) {
       s.arreter();
       document.getElementById("verdict").textContent = titre;
       document.getElementById("classement").innerHTML = lignes.map((l, k) => {
         const c = l.id ? s.couleur(l.id) : l.c;
-        return `<li class="r${k + 1}${l.id === moi || l.toi ? " toi" : ""}" style="--c:${l.id ? styles[c][0] : COULEURS[c]};--r:${k}"><b class="rang">${l.rang}</b>` +
+        return `<li class="r${k + 1}${l.id === moi || l.toi ? " toi" : ""}${l.membres ? " equipe" : ""}" style="--c:${l.id ? styles[c][0] : COULEURS[c]};--r:${k}"><b class="rang">${l.rang}</b>` +
           `<span class="perso">${l.id ? DESSINS.badge(c) : DESSINS.badgeEquipe(c)}</span><span class="nom">${l.id ? s.nom(l.id) : l.nom}</span>` +
-          `<b class="pts">${l.pts}${l.unite ? `<small>${l.unite}</small>` : ""}</b></li>`;
+          `<b class="pts">${l.pts}${l.unite ? `<small>${l.unite}</small>` : ""}</b>${l.membres ? DESSINS.membres(l.membres.map(joueur), moi) : ""}</li>`;
       }).join("");
       ecran("fin");
       SONS.jouer(523, 659, 784, 1046);

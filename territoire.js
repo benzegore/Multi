@@ -24,7 +24,7 @@
     creer(api) {
       const s = SOCLE(api);
       const duree = api.duree;
-      let etats = {}, monEquipe, miennes = [], enJeu = false, envoye = "";
+      let etats = {}, equipes, miennes = [], enJeu = false, envoye = "";
 
       const score = () => Object.values(etats).flat().reduce((t, e) => { t[e]++; return t; }, [0, 0]);
       function montrerScore() {
@@ -49,7 +49,7 @@
       function conclure() {
         if (!finis) return;
         finis = null;
-        s.dire({ type: "fin", score: score() });
+        s.dire({ type: "fin", score: score(), equipes });
       }
 
       return s.jeu({
@@ -64,9 +64,10 @@
         },
         etapes: {
           equipes(m) {
+            equipes = m.equipes;
             etats = { ...m.depart };
             miennes = [...(m.depart[s.moi] || [])];
-            const mienne = monEquipe = m.equipes[0].includes(s.moi) ? 0 : 1;
+            const mienne = m.equipes[0].includes(s.moi) ? 0 : 1;
             s.afficher("equipes", m.equipes.map((ids, e) => `<div style="--c:${COULEURS[e]}"><h2>${NOMS[e]}</h2><ul${ids.length > 4 ? ' class="dense"' : ""}>` +
               ids.map(id => `<li>${s.badge(id)}<span>${s.nom(id)}</span></li>`).join("") + "</ul></div>").join("") +
               `<p>${DESSINS.nomHtml(s.joueur(s.moi))}, tu joues avec ${NOMS[mienne].toLowerCase()}. Pose ton téléphone.</p>`);
@@ -107,7 +108,7 @@
           fin(m) {
             enJeu = false;
             const [r, b] = m.score, ordre = b > r ? [1, 0] : [0, 1];
-            s.fin(r === b ? "Égalité !" : NOMS[ordre[0]] + " gagnent !", ordre.map((e, k) => ({ c: e, toi: e === monEquipe, nom: NOMS[e], pts: m.score[e], unite: m.score[e] > 1 ? "zones" : "zone", rang: r === b ? 1 : k + 1 })));
+            s.fin(r === b ? "Égalité !" : NOMS[ordre[0]] + " gagnent !", ordre.map((e, k) => ({ c: e, toi: m.equipes[e].includes(s.moi), membres: m.equipes[e], nom: NOMS[e], pts: m.score[e], unite: m.score[e] > 1 ? "zones" : "zone", rang: r === b ? 1 : k + 1 })));
           }
         },
         deposer() { if (!enJeu) return; envoyer(); return { type: "zones", id: s.moi, z: miennes }; },

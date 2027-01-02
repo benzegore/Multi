@@ -1,4 +1,4 @@
-// La Taupe : deux équipes, téléphones posés sur la table. Les rouges jouent une manche, puis les bleus.
+// La Taupe : deux équipes tirées au sort, téléphones posés sur la table. Les rouges jouent une manche, puis les bleus.
 // On ne sait pas qui touche : c'est la manche en cours qui dit à quelle équipe vont les points.
 // L'hôte annonce les bêtes par lots ; chaque téléphone compte ses touches et les envoie en fin de manche (voir rush.js).
 // Décor et bêtes : images calculées à l'avance à partir de modèles 3D (taupe-*.webp, voir README.md).
@@ -11,10 +11,19 @@
   const HERISSONS = .25;            // part de hérissons
   const MALUS = 3;                  // points perdus par hérisson touché
   const GRACE = 1500;               // temps laissé aux derniers comptes pour arriver chez l'hôte
-  const INTRO = 3500;               // écran « Aux rouges ! »
+  const INTRO = 7000;               // écran « Aux rouges ! », avec les deux équipes
   const PAUSE = 9000;               // score des rouges, puis les bleus prennent la place
   const EQUIPES = [{ nom: "Les rouges", c: 0, teinte: "#e8192c" }, { nom: "Les bleus", c: 1, teinte: "#1e88ff" }];
   const $ = id => document.getElementById(id);
+  // Équipes tirées au sort à partir de l'heure de départ, la même partout : chaque téléphone trouve les mêmes sans message, même s'il revient en cours de partie.
+  function tirer(joueurs, graine) {
+    let x = (Math.round(graine) ^ 0x5bd1e995) >>> 0;
+    const hasard = () => { x = (x + 0x6d2b79f5) >>> 0; let t = Math.imul(x ^ x >>> 15, 1 | x); t ^= t + Math.imul(t ^ t >>> 7, 61 | t); return ((t ^ t >>> 14) >>> 0) / 2 ** 32; };
+    const l = [...joueurs];
+    for (let i = l.length - 1; i > 0; i--) { const k = Math.floor(hasard() * (i + 1)); [l[i], l[k]] = [l[k], l[i]]; }
+    const moitie = Math.ceil(l.length / 2);
+    return [l.slice(0, moitie), l.slice(moitie)];
+  }
 
   // ---- planches d'images : 12 vues par bête, 4 par ligne ----
   const VUES = { sort: [0, 1, 2, 3], vit: [4, 5, 4, 6, 4, 7, 8, 7], rentre: [1, 0], assommee: [9, 10, 11] };
@@ -58,7 +67,7 @@
       return {
         geste: "taper",
         faire: ["Quand c'est à ton équipe, tape les taupes sur tous les téléphones.", "Ne touche pas les hérissons !"],
-        savoir: [["Équipes", "Formez deux équipes autour de la table : les rouges et les bleus."],
+        savoir: [["Équipes", "Les rouges contre les bleus, tirés au sort."],
           ["Manches", `Les rouges jouent seuls ${duree} s, puis les bleus, avec autant de taupes.`],
           ["Points", `+1 par taupe, −${MALUS} par hérisson. Le plus gros total gagne.`]]
       };
@@ -67,7 +76,7 @@
       const cases = [...document.querySelectorAll(".moitie")];
       const dehors = [null, null];                    // bête visible dans chaque zone
       let compte = { taupes: 0, herissons: 0 };       // touches sur ce téléphone, dans la manche
-      let manche = -1, jouee = false, minuteurs = [], garde, vu = false, duree = 30;
+      let equipes = [[], []], manche = -1, jouee = false, minuteurs = [], garde, vu = false, duree = 30;
       const plan = (h, f) => minuteurs.push(HORLOGE.a(h, f));
 
       // ---- affichage ----
@@ -173,7 +182,7 @@
         $("phase").textContent = n ? "À battre : " + score : "";
         $("temps").textContent = duree;
         annoncer(n, (n ? `<p>Les rouges ont <b>${pluriel(score, "point")}</b></p>` : "") +
-          `<h2>${n ? "Aux bleus !" : "Aux rouges !"}</h2>${PORTRAIT}<p>${n ? "Les bleus, prenez la place des rouges." : "Les bleus regardent, sans toucher."}</p><strong class="dans"></strong>`, debut);
+          `<h2>${n ? "Aux bleus !" : "Aux rouges !"}</h2>${DESSINS.membres(equipes[n], moi)}${PORTRAIT}<p>${n ? "Les bleus, prenez la place des rouges." : "Les bleus regardent, sans toucher."}</p>${n || !equipes[1].length ? "" : DESSINS.membres(equipes[1], moi, "petite")}<strong class="dans"></strong>`, debut);
         SONS.jouer(523, 659, 784);
         plan(debut, () => {
           $("annonce").hidden = true;
@@ -203,10 +212,10 @@
           const s = m.scores[e];
           return `<li class="r${k + 1} equipe" style="--c:${EQUIPES[e].teinte};--r:${k}"><span class="perso">${PORTRAIT}</span>` +
             `<span><span class="nom">${EQUIPES[e].nom}</span><b class="pts">${s.score}<small>${s.score > 1 ? "points" : "point"}</small></b>` +
-            `<span class="detail">${pluriel(s.taupes, "taupe")} sur ${s.annoncees}<br>${pluriel(s.herissons, "hérisson")}</span></span></li>`;
+            `<span class="detail">${pluriel(s.taupes, "taupe")} sur ${s.annoncees}<br>${pluriel(s.herissons, "hérisson")}</span></span>${equipes[e].length ? DESSINS.membres(equipes[e], moi) : ""}</li>`;
         }).join("");
         portraits($("classement"));
-        ecran("fin", r !== b);
+        ecran("fin", r !== b && equipes[ordre[0]].some(j => j.id === moi));      // la fête sur les téléphones des gagnants
         SONS.jouer(523, 659, 784, 1046);
       }
 
@@ -275,6 +284,7 @@
       return {
         demarrer(secondes, debut) {
           duree = secondes;
+          equipes = tirer(joueurs, debut);
           preparer(0, debut + INTRO);
         },
         deposer() {

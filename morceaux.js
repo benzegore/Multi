@@ -62,7 +62,7 @@
     LISTE, tirerMot, disperser,
     creer(api) {
       const s = SOCLE(api);
-      let equipes = [[], []], monEquipe, tour = null, avance = null, maj = () => {};
+      let equipes = [[], []], tour = null, avance = null, maj = () => {};
 
       // ---- arbitrage, chez l'hôte ----
       let n = 0, manche = 0, rang = 0, temps = [null, null], limite, recues = [], faits = [], erreurs = 0, derniereErreur = 0, enJeu = false, debut = 0;
@@ -127,7 +127,7 @@
           manche++;
           rang = 0;
           temps = [null, null];
-          s.arbitre(s.dire({ type: "manche", manche, gagnante, temps: t, score: [...score] }, MANCHE), manche < api.manches ? lancer : () => s.dire({ type: "fin", score }));
+          s.arbitre(s.dire({ type: "manche", manche, gagnante, temps: t, score: [...score], equipes }, MANCHE), manche < api.manches ? lancer : () => s.dire({ type: "fin", score, equipes }));
         };
         s.arbitre(s.dire({ type: "bilan", e, mot: tour.mot, ms, erreurs }, BILAN), suite);
       }
@@ -147,7 +147,6 @@
         etapes: {
           equipes(m) {
             equipes = m.equipes;
-            monEquipe = equipes[0].includes(s.moi) ? 0 : 1;
             s.afficher("equipes", equipes.map((ids, e) => `<div style="${drapeau(e)}"><h2>${NOMS[e]}</h2><ul${ids.length > 4 ? ' class="dense"' : ""}>` +
               ids.map(id => `<li>${s.badge(id)}<span>${s.nom(id)}</span></li>`).join("") + "</ul></div>").join("") + "<p>Posez tous les téléphones sur la table.</p>");
           },
@@ -209,19 +208,20 @@
             if (m.ms == null) SONS.jouer(220, 165); else SONS.jouer(523, 659, 784);
           },
           manche(m) {
-            s.afficher("a-vous", `<h2>${m.gagnante === null ? "Manche nulle" : `Manche aux ${NOMS[m.gagnante].slice(4)} !`}</h2><div class="score">${DESSINS.badgeEquipe(0)}<b>${m.score[0]}</b><b>${m.score[1]}</b>${DESSINS.badgeEquipe(1)}</div>` +
-              m.temps.map((t, e) => `<p>${NOMS[e]} : ${t == null ? "pas trouvé à temps" : secondes(t)}</p>`).join("") + `<p>Manche ${m.manche} sur ${api.manches}</p>`);
+            const animaux = (e, classe) => DESSINS.membres(m.equipes[e].map(s.joueur), s.moi, classe);
+            s.afficher("a-vous", `<h2>${m.gagnante === null ? "Manche nulle" : `Manche aux ${NOMS[m.gagnante].slice(4)} !`}</h2>${m.gagnante === null ? "" : animaux(m.gagnante)}<div class="score">${DESSINS.badgeEquipe(0)}<b>${m.score[0]}</b><b>${m.score[1]}</b>${DESSINS.badgeEquipe(1)}</div>` +
+              m.temps.map((t, e) => `<p>${NOMS[e]} : ${t == null ? "pas trouvé à temps" : secondes(t)}</p>${e === m.gagnante ? "" : animaux(e, "petite")}`).join("") + `<p>Manche ${m.manche} sur ${api.manches}</p>`);
             s.zone.style.setProperty("--c", m.gagnante === null ? "#5c6470" : COULEURS[m.gagnante]);
           },
           reprise(m) { maj = () => {}; s.afficher("info", `<h2>On rejoue !</h2><p>${m.texte}</p>`); },
           fin(m) {
             const [r, b] = m.score, ordre = b > r ? [1, 0] : [0, 1];
-            s.fin(r === b ? "Égalité !" : NOMS[ordre[0]] + " gagnent !", ordre.map((e, k) => ({ c: e, toi: e === monEquipe, nom: NOMS[e], pts: m.score[e], unite: m.score[e] > 1 ? "manches" : "manche", rang: r === b ? 1 : k + 1 })));
+            s.fin(r === b ? "Égalité !" : NOMS[ordre[0]] + " gagnent !", ordre.map((e, k) => ({ c: e, toi: m.equipes[e].includes(s.moi), membres: m.equipes[e], nom: NOMS[e], pts: m.score[e], unite: m.score[e] > 1 ? "manches" : "manche", rang: r === b ? 1 : k + 1 })));
           }
         },
         etat: () => [{ type: "groupes", equipes }, tour && { type: "avance", n: tour.n, faits: [...faits], erreurs }].filter(Boolean),
         autres(m) {
-          if (m.type === "groupes") { equipes = m.equipes; monEquipe = equipes[0].includes(s.moi) ? 0 : 1; return; }
+          if (m.type === "groupes") { equipes = m.equipes; return; }
           if (m.n !== tour?.n) return;
           if (m.type === "avance") {
             if (m.faits.length + m.erreurs <= avance.faits.length + avance.erreurs) return;
