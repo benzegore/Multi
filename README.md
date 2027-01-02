@@ -85,7 +85,7 @@ puis l'ajouter dans `index.html` avant `app.js` et dans la liste `FICHIERS` de `
 Les sons sont calculés par le code, aucun enregistrement n'est utilisé.
 
 ## Son d'apparition
-Quand une cible surgit et qu'il faut la toucher, appeler `SONS.surgir()` juste après l'avoir affichée (Rush, Duel, Réflexe, L'Intrus, La Taupe, Le dernier en jeu, La Bombe sur table).
+Quand une cible surgit et qu'il faut la toucher, appeler `SONS.surgir()` juste après l'avoir affichée (Rush, Duel, Réflexe, L'Intrus, La Taupe, Le dernier en jeu, La Bombe sur table, Les Chaises musicales, Doigts mêlés, Le Mot en morceaux).
 
 ## Images de La Taupe
 `taupe-*.webp` sont calculées à l'avance avec Blender à partir de modèles 3D créés pour ce jeu.
@@ -104,5 +104,20 @@ Réglages en haut de `dernier.js` : rythme et nombre des clignotements, temps po
 3 clignotements par seconde : au-delà, ils peuvent déclencher une crise chez une personne photosensible.
 
 ## La Bombe sur table
-Réglages en haut de `bombetable.js` : durée de la bombe, vitesse du clignotement (rester sous 3 par seconde, même raison).
+Durée des bombes : en haut de `bombe.js`, commune aux deux jeux (`A_DEUX`, `A_HUIT`, `MAX`). Autres réglages en haut de `bombetable.js` : vitesse du clignotement (rester sous 3 par seconde, même raison).
 Les écrans « éliminé » et « Finale ! » viennent de `dernier.js`, qui doit être chargé avant.
+
+## Les Chaises musicales
+Réglages en haut de `chaises.js` : durée de la musique, nombre de chaises (`chaises`). L'air est composé au hasard à chaque manche,
+et joué seulement par le téléphone de l'hôte : son son doit être activé.
+
+## Doigts mêlés
+Réglages en haut de `doigts.js`. Ne pas dépasser 4 places par téléphone (`PLACES`) : un iPhone suit 5 doigts, et annule tout au sixième.
+`ANNULE` est le temps laissé pour reposer ses doigts après une annulation, `REBOND` la tolérance d'un doigt relevé un instant.
+
+## Le Bonneteau
+`LENT` et `VITE` en haut de `bonneteau.js` : durée d'un échange au début et au plus court.
+
+## Le Mot en morceaux
+Mots dans `MOTS` (`morceaux.js`), par thème, en majuscules sans accents, de 5 à 8 lettres. Ne pas ajouter un mot qui a une anagramme
+(CHIEN et NICHE) : le jeu refuserait l'autre mot, pourtant juste.
